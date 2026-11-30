@@ -7,6 +7,7 @@ using Maestro.MergePolicies;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.DotNet.DarcLib.Models;
 using Microsoft.DotNet.DarcLib.Models.VirtualMonoRepo;
+using Microsoft.DotNet.DarcLib.VirtualMonoRepo;
 using Moq;
 using NUnit.Framework;
 using ProductConstructionService.DependencyFlow.Model;
@@ -203,6 +204,31 @@ internal class UpdateAssetsForCodeFlowTests : UpdateAssetsPullRequestUpdaterTest
         AndShouldHavePullRequestCheckReminder();
         AndShouldHaveInProgressPullRequestState(build, expectedState: expectedState);
         AndPendingUpdateIsRemoved();
+    }
+
+    [Test]
+    public async Task NonContinuableNonLinearBackflowIsNotUpdatable()
+    {
+        GivenATestChannel();
+        GivenACodeFlowSubscription(
+            new SubscriptionPolicy
+            {
+                Batchable = false,
+                UpdateFrequency = UpdateFrequency.EveryBuild,
+            });
+        Subscription.SourceRepository = VmrUri;
+        Subscription.TargetRepository = TargetRepo;
+        Subscription.SourceEnabled = false;
+        Subscription.SourceDirectory = "repo";
+        Subscription.TargetDirectory = null;
+
+        Build build = GivenANewBuild(true);
+        WithBackflowThrowingNonContinuableNonLinearCodeflowException();
+
+        PullRequestUpdaters.SubscriptionUpdateResult result = await WhenUpdateAssetsAsyncIsCalled(build, isCodeflow: true);
+
+        result.OutcomeType.Should().Be(SubscriptionOutcomeType.NotUpdatable);
+        AndBackflowShouldHaveBeenAttemptedOnce(build);
     }
 
     [Test]
