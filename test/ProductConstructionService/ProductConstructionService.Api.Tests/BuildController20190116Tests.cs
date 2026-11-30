@@ -219,6 +219,56 @@ public partial class BuildController20190116Tests
         graph.Builds[bBuild.Id].Dependencies.Should().BeEmpty();
     }
 
+    [Test]
+    public async Task BuildGraphIncludesToolsetDependenciesOnlyWhenRequested()
+    {
+        using TestData data = await TestData.Default.BuildAsync();
+
+        var commitHash = "FAKE-COMMIT";
+        var account = "FAKE-ACCOUNT";
+        var project = "FAKE-PROJECT";
+        var buildNumber = "20.5.19.20";
+        var branch = "FAKE-BRANCH";
+
+        async Task<Build> CreateBuildAsync(string repo, string build, params BuildRef[] dependencies)
+        {
+            var inputBuild = new BuildData
+            {
+                Commit = commitHash,
+                AzureDevOpsAccount = account,
+                AzureDevOpsProject = project,
+                AzureDevOpsBuildNumber = buildNumber + "." + build,
+                AzureDevOpsRepository = repo,
+                AzureDevOpsBranch = branch,
+                Dependencies = [.. dependencies],
+            };
+
+            return (Build)((ObjectResult)await data.Controller.Create(inputBuild)).Value!;
+        }
+
+        Build productBuild = await CreateBuildAsync("PRODUCT-REPO", "1");
+        Build toolsetTransitiveBuild = await CreateBuildAsync("TOOLSET-TRANSITIVE-REPO", "2");
+        Build toolsetBuild = await CreateBuildAsync(
+            "TOOLSET-REPO",
+            "3",
+            new BuildRef(toolsetTransitiveBuild.Id, isProduct: false));
+        Build rootBuild = await CreateBuildAsync(
+            "ROOT-REPO",
+            "4",
+            new BuildRef(productBuild.Id, isProduct: true),
+            new BuildRef(toolsetBuild.Id, isProduct: false));
+
+        var productOnlyResult = (ObjectResult)await data.Controller.GetBuildGraph(rootBuild.Id);
+        productOnlyResult.StatusCode.Should().Be((int)HttpStatusCode.OK);
+        var productOnlyGraph = (BuildGraph)productOnlyResult.Value!;
+        productOnlyGraph.Builds.Keys.Should().BeEquivalentTo([rootBuild.Id, productBuild.Id, toolsetBuild.Id]);
+
+        var withToolsetResult = (ObjectResult)await data.Controller.GetBuildGraph(rootBuild.Id, includeToolset: true);
+        withToolsetResult.StatusCode.Should().Be((int)HttpStatusCode.OK);
+        var withToolsetGraph = (BuildGraph)withToolsetResult.Value!;
+        withToolsetGraph.Builds.Keys.Should().BeEquivalentTo([rootBuild.Id, productBuild.Id, toolsetBuild.Id, toolsetTransitiveBuild.Id]);
+    }
+
     [TestDependencyInjectionSetup]
     private static class TestDataConfiguration
     {

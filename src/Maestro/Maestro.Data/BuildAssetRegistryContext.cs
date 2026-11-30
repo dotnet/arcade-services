@@ -239,7 +239,7 @@ public class BuildAssetRegistryContext(DbContextOptions options)
             .FirstOrDefaultAsync();
     }
 
-    public async Task<IList<Build>> GetBuildGraphAsync(int buildId)
+    public async Task<IList<Build>> GetBuildGraphAsync(int buildId, bool includeToolset = false)
     {
         var dependencyEntity = Model.FindEntityType(typeof(BuildDependency));
         // The "new" code is much more complicated and might not return what we need, suppress the warning
@@ -248,6 +248,9 @@ public class BuildAssetRegistryContext(DbContextOptions options)
         var isProductColumnName = dependencyEntity.FindProperty(nameof(BuildDependency.IsProduct)).GetColumnName();
         var timeToInclusionInMinutesColumnName = dependencyEntity.FindProperty(nameof(BuildDependency.TimeToInclusionInMinutes)).GetColumnName();
         var edgeTable = dependencyEntity.GetTableName();
+        var productFilter = includeToolset
+            ? string.Empty
+            : $"traverse.{isProductColumnName} = 1 AND ";
 
         var sqlTemplate = $@"
 WITH traverse AS (
@@ -269,8 +272,7 @@ WITH traverse AS (
         FROM {edgeTable}
         INNER JOIN traverse
         ON {edgeTable}.{buildIdColumnName} = traverse.{dependencyIdColumnName}
-        WHERE traverse.{isProductColumnName} = 1 -- The thing we previously traversed was a product dependency
-            AND traverse.Depth < 10 -- Don't load all the way back because of incorrect isProduct columns
+        WHERE {productFilter}traverse.Depth < 10 -- Don't load all the way back because of incorrect isProduct columns
 )
 SELECT DISTINCT {buildIdColumnName}, {dependencyIdColumnName}, {isProductColumnName}, {timeToInclusionInMinutesColumnName}
 FROM traverse;";

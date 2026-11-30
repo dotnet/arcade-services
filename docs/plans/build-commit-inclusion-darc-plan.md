@@ -10,15 +10,18 @@ The work is computed on every run. There is no result caching, Redis, work item 
 ## Command
 
 ```
-darc get-build-commit-inclusion --build <buildId> <repoUrl>@<sha> [<repoUrl2>@<sha2> ...]
+darc get-build-commit-inclusion --build <buildId> [--include-released [--released-build-age-days <days>]] <repoUrl>@<sha> [<repoUrl2>@<sha2> ...]
 ```
 
 - `--build` (required, int): BAR build id. It is registered with `Add<int>("--build", ..., required: true)`, the same way other verbs do it (e.g. `TriggerSubscriptionsCommandLineOptions`).
+- `--include-released` (optional, bool, default `false`): allow checking a released root build and traversing `Released` dependencies, bounded by `--released-build-age-days`.
+- `--released-build-age-days` (optional, int, default `90`): maximum age (in days) relative to the root build's `DateProduced` when `--include-released` is enabled. Must be positive; specifying it without `--include-released` is a usage/validation error.
 - Positional commits (required, one or more), registered with `AddValueList(...)`.
   - Each value is split on the **last** `@`. Legacy AzDO URLs can contain user info (`https://dnceng@dnceng.visualstudio.com/...`), so a split on the first `@` would break them. Shas never contain `@`.
   - A value without `@`, or with an empty repository or sha, is a usage error.
 - `--output-format`: `text` (default) and `json`.
-- Exit code: `0` when the evaluation completes, whatever the inclusion results. It is non-zero only for invalid input or errors, following the operation conventions. Not-included commits and an incoherent graph are normal results.
+  - Logging follows existing darc behavior: diagnostic messages go to stdout, so verbose output or warnings may precede the JSON.
+- Exit code: `0` when the evaluation completes, whatever the inclusion results. It is non-zero only for invalid input or errors, following the operation conventions. Not-included commits and repositories not in the build are normal results.
 
 Example:
 ```
@@ -33,10 +36,11 @@ darc get-build-commit-inclusion --build 284512 \
 New folder `src/Microsoft.DotNet.Darc/DarcLib/BuildCommitInclusion/` containing:
 
 - `IBuildCommitInclusionChecker` / `BuildCommitInclusionChecker`:
-  - `Task<BuildCommitInclusionResult> CheckAsync(int buildId, IReadOnlyCollection<RepositoryCommit> commits, CancellationToken ct)`
+  - `Task<BuildCommitInclusionResult> CheckAsync(int buildId, IReadOnlyCollection<RepositoryCommit> commits, BuildCommitInclusionOptions? options = null, CancellationToken ct = default)`
+  - `BuildCommitInclusionOptions` (immutable record): `bool IncludeReleased = false`, `TimeSpan? ReleasedBuildMaxAge = null` (defaults to `TimeSpan.FromDays(90)` when `IncludeReleased` is `true`).
   - Dependencies: `IBasicBarClient`, `IVmrCloneManager`, `IRepositoryCloneManager`, the ordered `IEnumerable<ICommitInclusionCheck>` (see below) and `ILogger<BuildCommitInclusionChecker>`.
   - It doesn't use `BuildAssetRegistryContext` or anything PCS-specific.
-  - It handles input, graph resolution and clones, then hands each commit to the check pipeline. It knows nothing about any specific check.
+  - It handles input, graph traversal and clones, then hands each commit to the check pipeline. It knows nothing about any specific check.
 - **Commit inclusion check pipeline**, built so new checks can be added without changing the checker:
   - `ICommitInclusionCheck`:
     ```csharp
@@ -50,7 +54,7 @@ New folder `src/Microsoft.DotNet.Darc/DarcLib/BuildCommitInclusion/` containing:
   - **Contract:**
     - A check returns `true` when it proves the commit's content is in the build, and `false` otherwise.
     - Each check must leave the clone checked out at `BuildCommit` with a clean index and working tree, even when it fails, e.g. by resetting in a `finally` block.
-    - Unexpected errors (git failures, I/O) propagate. A check doesn't swallow them into `false`.
+    - Patch-creation, cleanup, and reset errors propagate. A failed reverse `git apply` is a normal `false` result.
   - **Pipeline:** checks run in registration order and stop at the first `true`, which gives `Included`. If every check returns `false`, the result is `NotIncluded`.
     - The existence check (`CommitNotFound`) is a precondition, not a pipeline check, because it produces its own status and no check can run without the commit.
   - Initial checks, in order:
@@ -59,20 +63,23 @@ New folder `src/Microsoft.DotNet.Darc/DarcLib/BuildCommitInclusion/` containing:
   - Adding a check means writing one class and one registration line. The checker, models and output don't change.
   - The checker logs which check matched, at Information level, for diagnostics. The result model doesn't change and the status is still `Included`.
 - `BuildCommitInclusionInput`: commit normalization and validation (pure, static).
-- `BuildGraphRepositoryResolver`: finds each repository's build in the graph (pure, static, works on the client `Build` model).
+- `BuildGraphTraversal`: BFS traversal of the BAR build graph returning ordered candidate builds per repository (pure, static, works on the client `Build` model).
 - `RepositoryUrlComparer`: AzDO URL normalization and comparison.
-- Result models: `BuildCommitInclusionResult`, `RepositoryInclusionResult`, `CommitInclusionResult`, `BuildCommitConflict`, and the `RepositoryInclusionStatus` / `CommitInclusionStatus` enums.
+- Result models: `BuildCommitInclusionResult`, `RepositoryInclusionResult`, `CommitInclusionResult`, and the `RepositoryInclusionStatus` / `CommitInclusionStatus` enums.
 - Invalid input throws the existing `DarcException` (`DarcLib/DarcException.cs`), with all validation errors in its message. No new exception type is added.
 - DI: a new `AddBuildCommitInclusion()` extension in `BuildCommitInclusion/` registers the checker (`TryAddTransient`) and the checks. The checks are registered in pipeline order with `services.AddTransient<ICommitInclusionCheck, ...>()`. `IEnumerable<T>` resolves in registration order, so this one method is the only place the order is defined.
   - The checker depends on services that `AddCodeflow` registers (clone managers, `IVmrPatchHandler`, `IVmrInfo`). The host calls `AddCodeflow(...)` first, then `AddBuildCommitInclusion()`.
 
-### BAR client: build graph
-There is no graph method on `IBasicBarClient` today. Add:
+### BAR & PCS API: build graph (`includeToolset`)
+Extend the build graph query with an optional `includeToolset` flag (default `false`):
 
-- `Task<IReadOnlyCollection<Build>> GetBuildGraphAsync(int buildId)` on `IBasicBarClient`.
-- `BarApiClient` (darc) implements it with `_barClient.Builds.GetBuildGraphAsync(buildId)`, the existing generated client for `GET /api/builds/{id}/graph`, and returns `BuildGraph.Builds.Values`.
-- `SqlBarClient` (PCS) implements it with `_context.GetBuildGraphAsync(buildId)` and `ToClientModelBuild`. That mapping already includes `Released` and `Dependencies` with `IsProduct`, so a future service host gets the same data.
-- Every other implementation of `IBasicBarClient`, including test fakes, must implement the new method. Find them all when implementing.
+- `BuildAssetRegistryContext.GetBuildGraphAsync(int buildId, bool includeToolset = false)`: when `includeToolset` is `false`, keep the existing `traverse.IsProduct = 1` recursion filter; when `true`, traverse both product and toolset dependency edges (still capped at `Depth < 10`).
+- `BuildsController.GetBuildGraph(int id, bool includeToolset = false)` (v2019_01_16 and v2020_02_20): accept `includeToolset` query parameter (default `false`) and pass it to `_context.GetBuildGraphAsync`.
+- Regenerate `Microsoft.DotNet.ProductConstructionService.Client` so the generated `Builds.GetBuildGraphAsync` exposes `includeToolset`.
+- `IBasicBarClient`: `Task<IReadOnlyCollection<Build>> GetBuildGraphAsync(int buildId, bool includeToolset = false)`.
+- `BarApiClient` (darc) implements it with `_barClient.Builds.GetBuildGraphAsync(buildId, includeToolset)` and returns `BuildGraph.Builds.Values`.
+- `SqlBarClient` (PCS) implements it with `_context.GetBuildGraphAsync(buildId, includeToolset)` and `ToClientModelBuild`. The dependency mapping must use `DependentBuildId`, not the containing build's `BuildId`, so the SQL and API graphs have the same edges.
+- Every other implementation of `IBasicBarClient`, including test fakes, must implement the updated signature. Find them all when implementing.
 
 ### Darc (thin host)
 - `GetBuildCommitInclusionCommandLineOptions : CommandLineOptions<GetBuildCommitInclusionOperation>`, with verb `get-build-commit-inclusion`.
@@ -81,13 +88,13 @@ There is no graph method on `IBasicBarClient` today. Add:
   - `tmpPath` follows the same resolution as `VmrCommandLineOptionsBase.RegisterVmrServices`: `DARC_TMP_DIR`, else `%TEMP%/<Constants.DefaultDarcClonesDirectoryName>`, created with `Directory.CreateDirectory`. It can't be reused directly because it passes `VmrPath`, so copy the logic or extract a shared static helper.
   - **The options must not derive from `VmrCommandLineOptionsBase`.** That base defaults `VmrPath` to the current directory, and `VmrCloneManager.GetClonePath` returns `IVmrInfo.VmrPath` when it is set. The command would then fetch and check out inside whatever repository the user runs it from.
   - With `vmrPath: null`, the VMR is cloned to `<tmp>/vmrs/<hash>`. Repository clones go to `<tmp>/<hash of repo URI>`, the same places codeflow commands use.
-  - Clones are never deleted after the command, so later runs reuse them and only fetch. There is no `--vmr` option for now.
+  - Clones are reused across runs. The existing clone managers reset reused clones and may delete and re-clone an unusable clone. There is no `--vmr` option for now.
 - `GetBuildCommitInclusionOperation`:
   - Parses the positional values.
   - Calls `IBuildCommitInclusionChecker.CheckAsync`.
   - Prints the result as text or JSON (Newtonsoft, as other darc operations do).
   - Catches `DarcException`, logs its message and returns a non-zero exit code, as `ResetSubmoduleOperation` does.
-- Darc wiring: follow the `add-darc-command` skill (`.github/skills/add-darc-command/SKILL.md`) for how verbs are registered and the file layout.
+- Darc wiring: add the options instance to `Program.GetOptions()`; the current CLI registers verbs explicitly.
 - `docs/Darc.md`: add the verb to the Index and the Command Reference, following `.github/instructions/darc-docs.instructions.md`.
 
 ## Core behavior
@@ -99,10 +106,10 @@ Invalid input throws `DarcException`, with all errors in its message. The checks
 - The commits list is empty.
 - A repository is not an AzDO URL (`GitRepoUrlUtils.ParseTypeFromUri` must return `AzureDevOps`). **Only AzDO is supported**; GitHub URLs are rejected.
 - A sha doesn't match `^[0-9a-f]{7,40}$` after trimming and lowercasing. This also prevents values that git would read as options.
-- The build doesn't exist (`GetBuildAsync` returns null).
+- The build doesn't exist (`SqlBarClient.GetBuildAsync` returns null; the API client reports HTTP 404).
 - The build has no `AzureDevOpsRepository`.
-- The build is a VMR build and a requested repository is not the VMR.
-- The build is a released non-VMR build. Released builds are excluded from the graph walk, so the root would otherwise silently be reported as "not in build".
+- The build is a released build (`build.Released == true`) and `IncludeReleased` is `false`. Released builds are excluded from the default graph walk, so the root would otherwise silently be reported as not in the build.
+- `ReleasedBuildMaxAge` is specified with a non-positive duration (`<= TimeSpan.Zero`), or specified when `IncludeReleased` is `false`.
 
 Normalization: shas are lowercased, repository URLs normalized (see below), and duplicate pairs removed.
 
@@ -111,43 +118,46 @@ Normalization: shas are lowercased, repository URLs normalized (see below), and 
 - A BAR build matches a repository only by its `AzureDevOpsRepository`. Builds without one never match.
 - `Build.GetRepository()` is not used, because it returns `GitHubRepository` first.
 
-### Case A: VMR build
-- A build is a VMR build when its `AzureDevOpsRepository` is the VMR AzDO repository, `https://dev.azure.com/dnceng/internal/_git/dotnet-dotnet`, defined as a constant.
-- The VMR is prepared with `IVmrCloneManager.PrepareVmrAsync([build.AzureDevOpsRepository], [build.Commit], build.Commit, resetToRemote: false, ct)`.
-- Each requested sha is checked against `build.Commit`.
+### Unified build-graph walk (VMR and non-VMR)
+There is no separate VMR vs. non-VMR algorithm, no SDK-band channel parsing, no `Version.Details.xml` lookup, and no incoherency detection. Every build — VMR (1xx, 2xx+) or product repo — follows the same BFS graph walk:
 
-### Case B: non-VMR build (walk the build graph)
-- The graph comes from `IBasicBarClient.GetBuildGraphAsync(build.Id)`, the same data BarViz shows.
-- The walk starts at the root and follows product dependency edges only (`BuildRef.IsProduct`). Released builds are skipped together with their subtrees, matching BarViz's `BuildGraphData`.
-- The whole non-released graph is always walked; the walk doesn't stop at the first match. A deeper build of the same repository can have a different commit.
-
-For each requested repository, the builds of that repository found in the graph decide the result:
-
-| Builds of the target repository | Result |
-|---|---|
-| none | `RepositoryNotInBuild` |
-| one, or several with the same commit | `Resolved` to the lowest build id with that commit |
-| several with different commits | `IncoherentGraph`, listing the conflicting `(buildId, commit)` pairs |
-
-- If any requested repository is incoherent, no inclusion checks run. Every repository's status is returned with `IsCoherent = false`, and `Conflicts` is set only for the incoherent repositories.
-- Otherwise, each resolved repository is prepared with `IRepositoryCloneManager.PrepareCloneAsync(resolvedBuild.AzureDevOpsRepository, resolvedBuild.Commit, resetToRemote: false, ct)`. Its shas are checked against `resolvedBuild.Commit`.
+1. **Fetch the graph** with `IBasicBarClient.GetBuildGraphAsync(build.Id, includeToolset: true)`. The SQL query stops after 11 dependency edges (`Depth < 10`).
+2. **Traverse in BFS order** starting at the root `build`:
+   - Track visited build IDs so shared nodes or cycles are only visited once.
+   - **Released-build stopping rule:**
+     - When `IncludeReleased` is `false`: skip any `Released` build together with its subtree.
+     - When `IncludeReleased` is `true`: allow `Released` builds (including the root), and prune any build whose `DateProduced < rootBuild.DateProduced - maxAge` (default `90` days, anchored to `rootBuild.DateProduced` so results are deterministic regardless of when the command runs) together with its subtree. Because dependency timestamps are monotonic, an older build cannot depend on a newer build, so pruning its subtree never hides a more recent build.
+   - Follow both product and toolset dependency edges (`Build.Dependencies`).
+   - Collect matching builds per requested repository in BFS order, deduplicating builds that have the same `(AzureDevOpsRepository, Commit)` (keeping the first encountered in BFS order) so the same commit isn't checked twice.
+3. **Check commits per requested repository:**
+   - If no reachable build matches the repository, its status is `RepositoryNotInBuild` and every commit is `NotChecked` (nothing is cloned).
+   - Otherwise, the repository's status is `Resolved`. Walk its candidate builds in BFS order while any commit for that repository is not yet `Included`:
+     - Prepare the clone for `(candidateBuild.AzureDevOpsRepository, candidateBuild.Commit)`:
+       - Use `IVmrCloneManager.PrepareVmrAsync([repo], [commit], commit, resetToRemote: false, ct)` when `repo` is the VMR AzDO repository (`https://dev.azure.com/dnceng/internal/_git/dotnet-dotnet`, defined as a constant).
+       - Use `IRepositoryCloneManager.PrepareCloneAsync(repo, commit, resetToRemote: false, ct)` for all other repositories.
+     - Run the commit check pipeline for every commit of that repository that is not yet `Included`.
+     - If a commit is `Included`, record `MatchedBuildId = candidateBuild.Id` and `MatchedCommit = candidateBuild.Commit`, and stop checking that commit against deeper builds.
+     - If a commit is not included in the current build (e.g., a 1xx runtime commit checked against a 2xx VMR root build), keep going to the next candidate build in BFS order (e.g., an unreleased 1xx VMR dependency in the graph).
+     - Stop iterating candidate builds for a repository as soon as all its commits are `Included`.
+   - If a commit is never `Included` across all candidate builds for its repository, its final status is `NotIncluded` if it existed in at least one candidate build, or `CommitNotFound` if it wasn't found in any candidate build.
 
 ### Commit check
-The same flow runs for VMR builds (on the VMR clone) and non-VMR builds (on the resolved repository clone).
+The same flow runs on every prepared clone (VMR or product repository).
 
 The existence check runs first, as a precondition. Then the [check pipeline](#darclib-core-host-agnostic) runs `AncestorCommitInclusionCheck`, followed by `PatchReverseApplyCommitInclusionCheck`.
 
 1. **Existence (precondition).** `GetObjectTypeAsync(sha)` on the returned `ILocalGitRepo` runs first, because `IsAncestorCommit` throws on unknown objects. If the object is not a commit, the result is `CommitNotFound` and the pipeline doesn't run.
    - Clones fetch only with `git remote update`, so a sha reachable only from a PR ref is reported as `CommitNotFound`.
+   - The existing helper reports Git failures as `Unknown`, so an operational failure here can also result in `CommitNotFound`.
 2. **`AncestorCommitInclusionCheck`.** Returns `IsAncestorCommit(ancestor: sha, descendant: buildCommit)`. Equal commits count as included.
 3. **`PatchReverseApplyCommitInclusionCheck`.** Runs only if the ancestry check returned `false`. A commit can still be in the build after a rebase, squash or cherry-pick, where its content is there but the sha isn't. What matters is whether the content is in the build.
-   - Create the patch with `IVmrPatchHandler.CreatePatches(patchPath, sha1: $"{sha}^", sha2: sha, path: null, filters: null, relativePaths: false, workingDir: clone.Path, applicationPath: null, ct)`. This is the existing `git diff --binary <sha>^..<sha>`. For merge commits, `^` is the first parent.
-   - The patch file goes under `IVmrInfo.TmpPath` with a unique name and is deleted after use (`removePatchAfter: true`).
+   - Create one patch with `IVmrPatchHandler.CreateSinglePatchAsync(patchPath, sha1: $"{sha}^", sha2: sha, workingDir: clone.Path, ct)`. This reuses the existing `git diff --binary <sha>^..<sha>` implementation without splitting. For merge commits, `^` is the first parent.
+   - Patches of 1 GB or larger fail explicitly. The existing splitter enumerates the build checkout and can omit changed paths that are absent there.
+   - The patch file goes under `IVmrInfo.TmpPath` with a unique name and is deleted in a `finally` block, including for empty patches and failed applications.
    - If the patch is empty, the commit has no content to check and the check returns `true`. `ApplyPatch` already treats an empty patch as a no-op success.
    - Reverse-apply with `IVmrPatchHandler.ApplyPatch(patch, clone.Path, removePatchAfter: true, keepConflicts: false, reverseApply: true, applyToIndex: true, ct)`.
      - If it succeeds, every change in the commit is present at the build commit, so the check returns `true` (`Included`).
-     - If it throws `PatchApplicationFailedException`, the check returns `false`. Other exceptions propagate.
-     - `CreatePatches` can split patches larger than 1 GB into several. The check returns `true` only if all of them reverse-apply.
+     - If it throws `PatchApplicationFailedException`, including for an operational `git apply` failure, the check returns `false`. Patch-creation, cleanup, and reset errors propagate.
    - **Clone state:** the clone must be checked out at the build commit. `PrepareCloneAsync` and `PrepareVmrAsync` already check out `buildCommit`.
      - `applyToIndex: true` uses `git apply --cached`, so the patch is applied against the index, which is the build commit.
      - `ApplyPatch` then runs `git checkout .`, which leaves the index modified.
@@ -161,64 +171,73 @@ The existence check runs first, as a precondition. Then the [check pipeline](#da
      - `--ignore-space-change` is always on in `ApplyPatch`, so whitespace-only differences are ignored.
 
 ### Errors
-- Git, network and BAR errors propagate. darc reports them as command failures.
-- Error messages are not rewritten in the core; any rewriting is up to the host.
+- Git, network and BAR errors propagate except for the existence and reverse-apply limitations noted above. darc reports propagated errors as command failures.
+- A missing build is reported as a validation error whether the BAR client returns null or HTTP 404.
 
 ### Result
 Models (immutable records):
 - `RepositoryCommit(string Repository, string Sha)`: the input pair.
-- `BuildCommitInclusionResult(int BuildId, bool IsVmrBuild, bool IsCoherent, IReadOnlyList<RepositoryInclusionResult> Repositories)`.
-- `RepositoryInclusionResult(string Repository, RepositoryInclusionStatus Status, int? ResolvedBuildId, string? ResolvedCommit, IReadOnlyList<BuildCommitConflict>? Conflicts, IReadOnlyList<CommitInclusionResult> Commits)`.
-- `BuildCommitConflict(int BuildId, string Commit)`.
-- `CommitInclusionResult(string Sha, CommitInclusionStatus Status)`.
-- `RepositoryInclusionStatus`: `Resolved`, `RepositoryNotInBuild`, `IncoherentGraph`.
+- `BuildCommitInclusionResult(int BuildId, IReadOnlyList<RepositoryInclusionResult> Repositories)`.
+- `RepositoryInclusionResult(string Repository, RepositoryInclusionStatus Status, IReadOnlyList<CommitInclusionResult> Commits)`.
+- `CommitInclusionResult(string Sha, CommitInclusionStatus Status, int? MatchedBuildId, string? MatchedCommit)`.
+- `RepositoryInclusionStatus`: `Resolved`, `RepositoryNotInBuild`.
 - `CommitInclusionStatus`: `Included`, `NotIncluded`, `CommitNotFound`, `NotChecked`.
-  - `NotChecked` is used for every commit of a repository that wasn't checked: the repository is `RepositoryNotInBuild`, or the graph is incoherent.
+  - `NotChecked` is used for every commit of a repository with status `RepositoryNotInBuild`.
+  - `MatchedBuildId` and `MatchedCommit` are set when `Status == Included` (identifying the first build in BFS order that contained the commit), and `null` otherwise.
 - JSON enums are serialized as strings.
 
 Example:
 ```json
 {
   "buildId": 284512,
-  "isVmrBuild": false,
-  "isCoherent": true,
   "repositories": [
-    { "repository": "https://dev.azure.com/dnceng/internal/_git/dotnet-runtime", "status": "Resolved",
-      "resolvedBuildId": 284390, "resolvedCommit": "9ab01c3",
-      "commits": [ { "sha": "4f1c2e9", "status": "Included" } ] }
+    {
+      "repository": "https://dev.azure.com/dnceng/internal/_git/dotnet-runtime",
+      "status": "Resolved",
+      "commits": [
+        {
+          "sha": "4f1c2e9",
+          "status": "Included",
+          "matchedBuildId": 284390,
+          "matchedCommit": "9ab01c3"
+        }
+      ]
+    }
   ]
 }
 ```
-For a VMR build, `resolvedBuildId` is the build itself.
 
-The text output lists, per repository, the status and resolved build/commit, then one line per commit with its status. For an incoherent repository it lists the conflicting builds instead.
+The text output lists, per repository, the status, then one line per commit with its status and (when `Included`) the matched build id and commit.
 
 ## Tests
 - `test/Darc/Microsoft.DotNet.DarcLib.Tests`:
-  - `BuildGraphRepositoryResolverTests`:
-    - single match
-    - the root is the target repository
+  - `BuildGraphTraversalTests`:
+    - root build matches target repository
+    - BFS ordering across nested dependencies (shallowest builds come first)
+    - same repository at multiple levels (e.g. 2xx VMR → 1xx VMR) returns both in BFS order
+    - duplicate `(repository, commit)` pairs are deduplicated (keeping the first encountered in BFS order)
+    - cycles / shared diamond nodes do not loop or duplicate builds
     - both AzDO URL forms match
     - builds without `AzureDevOpsRepository` never match
-    - released builds and their subtrees are skipped
-    - toolset edges are ignored
-    - same commit from several builds
-    - incoherent graph
-    - repository not in the build
+    - released builds and their subtrees are skipped when `IncludeReleased` is `false`
+    - when `IncludeReleased` is `true`, released builds within `rootBuild.DateProduced - maxAge` are included and builds older than the cutoff (and their subtrees) are pruned
+    - both product and toolset edges are followed
+    - repository not in the build returns empty candidate list
   - `BuildCommitInclusionInputTests`:
     - normalization and duplicate removal
     - GitHub URLs and invalid shas are rejected
-    - released non-VMR build is rejected
-    - VMR build with a non-VMR repository is rejected
+    - released root build is rejected when `IncludeReleased` is `false`, and accepted when `IncludeReleased` is `true`
+    - non-positive `ReleasedBuildMaxAge` or specifying it without `IncludeReleased` is rejected
   - `BuildCommitInclusionCheckerTests`, with `IBasicBarClient`, the clone managers, `ILocalGitRepo` and the `ICommitInclusionCheck`s mocked. The graph is mocked through `IBasicBarClient`, so no virtual DbContext method is needed.
-    - VMR path
-    - non-VMR path, using the resolved build's commit and repository
-    - `CommitNotFound`: no pipeline check runs
+    - root build match (uses `IVmrCloneManager` for VMR repo, `IRepositoryCloneManager` for non-VMR repos)
+    - fallback to deeper candidate build when a commit is `NotIncluded` in an earlier build of the same repo, recording the deeper build's `MatchedBuildId` / `MatchedCommit`
+    - stops checking further candidate builds once all commits for a repository are `Included`
+    - `CommitNotFound`: no pipeline check runs; if found in a deeper build, becomes `Included`; if not found in any candidate build, stays `CommitNotFound`
     - the pipeline stops at the first check that returns `true`; later checks aren't called
-    - all checks return `false` → `NotIncluded`
+    - all checks return `false` across all candidate builds → `NotIncluded`
     - checks run in registration order
     - a repository not in the build is never cloned, and its commits are `NotChecked`
-    - an incoherent graph skips all clones and checks, and every commit is `NotChecked`
+    - `GetBuildGraphAsync` is called with `includeToolset: true`
     - a missing build throws `DarcException`
   - `AncestorCommitInclusionCheckTests`: ancestor → `true`; not an ancestor → `false`.
   - `PatchReverseApplyCommitInclusionCheckTests`, with `IVmrPatchHandler` and `ILocalGitRepo` mocked:
@@ -227,8 +246,9 @@ The text output lists, per repository, the status and resolved build/commit, the
     - empty patch → `true`
     - root commit uses the empty tree as the patch base
     - `git reset --hard <buildCommit>` runs after both success and failure
+    - patches at or above the size limit fail without splitting
 - `test/Darc/Microsoft.DotNet.Darc.Tests`: parsing of `<repoUrl>@<sha>`, including URLs with user info (split on the last `@`) and malformed values.
-- `BarApiClient` / `SqlBarClient.GetBuildGraphAsync` are thin mappings. Add tests only if a matching test fixture exists.
+- `BuildAssetRegistryContext` / `BarApiClient` / `SqlBarClient.GetBuildGraphAsync`: verify `includeToolset` filtering in existing DB/controller test fixtures where available.
 
 ## Verification
 - Build and test with `scripts/verify.ps1`. If a direct build is needed, the local environment may fail NuGet restore of BarViz with NU1603. Pass `"/p:WarningsNotAsErrors=NU1603"`. Don't use `/p:NoWarn`, because it overrides the repo's NoWarn list.
@@ -236,7 +256,12 @@ The text output lists, per repository, the status and resolved build/commit, the
 - `TreatWarningsAsErrors` is on, so unused usings break the build.
 - Manual smoke test (read-only, safe): `darc get-build-commit-inclusion --build <real build id> <repo>@<sha>` against a known build. Don't use mutating darc verbs for testing.
 
+## v2 (follow-up): GitHub & mixed AzDO/GitHub repositories
+Support GitHub repository URLs and mixed inputs (e.g., an internal-only AzDO build checked against GitHub `<repoUrl>@<sha>` commits) without changing any existing DarcLib clone classes:
+- **Repo identity matching:** Map both `build.AzureDevOpsRepository` and `build.GitHubRepository` (after normalizing legacy `visualstudio.com` URLs) to a canonical identity via `GitRepoUrlUtils.ConvertInternalUriToPublic` / `GetRepoNameAndOwner`, falling back to exact normalized URL comparison for internal AzDO repos without `<org>-<repo>` naming.
+- **Shared multi-remote clones:** Use `IRepositoryCloneManager.PrepareCloneAsync(NativePath clonePath, ...)` / `IVmrCloneManager.PrepareVmrAsync(NativePath vmrPath, ...)` with a canonical `clonePath` hashed from the canonical repo identity so GitHub and AzDO remotes reuse the same local clone.
+- **Fetching missing commits from alternate remotes:** Prepare and check out `build.Commit` from the build's remote(s) first; if a requested commit is `Unknown` locally and came from a different remote, fetch that remote into the same clone via `ILocalGitRepo.AddRemoteIfMissingAsync` + `UpdateRemoteAsync` before running checks or reporting `CommitNotFound`.
+
 ## Out of scope
 - PCS endpoint, work item, Redis caching and async polling.
-- GitHub repositories.
-- Regenerating the PCS client: the graph endpoint already exists in it.
+- GitHub and mixed AzDO/GitHub repositories (planned for v2 above).

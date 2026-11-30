@@ -104,6 +104,14 @@ public interface IBasicBarClient
     Task<Build> GetBuildAsync(int buildId, bool includeAssetLocation = false);
 
     /// <summary>
+    ///     Retrieve the build and its dependency graph.
+    /// </summary>
+    /// <param name="buildId">Id of the root build.</param>
+    /// <param name="includeToolset">When true, traverse toolset dependencies as well as product dependencies.</param>
+    /// <returns>Builds in the dependency graph.</returns>
+    Task<IReadOnlyCollection<Build>> GetBuildGraphAsync(int buildId, bool includeToolset = false);
+
+    /// <summary>
     ///     Get a list of builds for the given repo uri and commit.
     /// </summary>
     /// <param name="repoUri">Repository uri</param>

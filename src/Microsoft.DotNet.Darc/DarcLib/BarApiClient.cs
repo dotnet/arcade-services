@@ -288,6 +288,12 @@ public class BarApiClient : IBarApiClient
         return _barClient.Builds.GetBuildAsync(buildId, includeAssetLocation);
     }
 
+    public async Task<IReadOnlyCollection<Build>> GetBuildGraphAsync(int buildId, bool includeToolset = false)
+    {
+        var graph = await _barClient.Builds.GetBuildGraphAsync(buildId, includeToolset);
+        return graph.Builds.Values;
+    }
+
     /// <summary>
     ///     Get a list of builds for the given repo uri and commit.
     /// </summary>
