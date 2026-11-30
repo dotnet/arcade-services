@@ -28,7 +28,7 @@ internal interface IServiceCommitTracker
 /// branch can be persisted on the <see cref="Model.InProgressPullRequest"/>.
 /// Registered as scoped, so a single instance collects the commits of one work item.
 /// </summary>
-internal class ServiceCommitTracker : IServiceCommitTracker
+internal class ServiceCommitTracker(ILogger<ServiceCommitTracker> logger) : IServiceCommitTracker
 {
     private readonly Dictionary<string, List<string>> _commitsByRepository = new(StringComparer.OrdinalIgnoreCase);
 
@@ -61,7 +61,12 @@ internal class ServiceCommitTracker : IServiceCommitTracker
         List<string> reachableCommits = [];
         foreach (string commit in candidates)
         {
-            if (await gitClient.IsAncestorCommit(repositoryPath, commit, branch))
+            if (!await gitClient.GitRefExists(repositoryPath, commit))
+            {
+                logger.LogInformation("Discarding service-generated commit {commit} because it does not exist in {repositoryPath} anymore",
+                    commit, repositoryPath);
+            }
+            else if (await gitClient.IsAncestorCommit(repositoryPath, commit, branch))
             {
                 reachableCommits.Add(commit);
             }

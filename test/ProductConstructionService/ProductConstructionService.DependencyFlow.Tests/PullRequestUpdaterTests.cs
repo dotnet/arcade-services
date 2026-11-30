@@ -640,7 +640,10 @@ internal abstract class PullRequestUpdaterTests : SubscriptionOrPullRequestUpdat
         return Disposable.Create(remote.VerifyAll);
     }
 
-    protected void WithForwardFlowConflict(Mock<IRemote> remote, IReadOnlyCollection<UnixPath> conflictedFiles)
+    protected void WithForwardFlowConflict(
+        Mock<IRemote> remote,
+        IReadOnlyCollection<UnixPath> conflictedFiles,
+        bool setUpMergeStatusUpdate = true)
     {
         remote
             .Setup(x => x.CommentPullRequestAsync(
@@ -648,12 +651,15 @@ internal abstract class PullRequestUpdaterTests : SubscriptionOrPullRequestUpdat
                 It.Is<string>(content => content.Contains("need to be manually resolved"))))
             .Returns(Task.CompletedTask);
 
-        // We re-evaulate checks after we push changes
-        remote
-            .Setup(r => r.CreateOrUpdatePullRequestMergeStatusInfoAsync(
-                It.Is<string>(uri => uri.StartsWith(Subscription.TargetDirectory != null ? VmrUri + "/pulls/" : InProgressPrUrl)),
-                It.IsAny<IReadOnlyCollection<MergePolicyEvaluationResult>>()))
-            .Returns(Task.CompletedTask);
+        if (setUpMergeStatusUpdate)
+        {
+            // We re-evaulate checks after we push changes
+            remote
+                .Setup(r => r.CreateOrUpdatePullRequestMergeStatusInfoAsync(
+                    It.Is<string>(uri => uri.StartsWith(Subscription.TargetDirectory != null ? VmrUri + "/pulls/" : InProgressPrUrl)),
+                    It.IsAny<IReadOnlyCollection<MergePolicyEvaluationResult>>()))
+                .Returns(Task.CompletedTask);
+        }
 
         var setup = _forwardFlower.Setup(x => x.FlowForwardAsync(
             It.IsAny<Microsoft.DotNet.ProductConstructionService.Client.Models.Subscription>(),
