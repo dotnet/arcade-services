@@ -69,7 +69,7 @@ public class BuildCommitInclusionChecker(
         var requestedRepositories = groups.Select(group => group.Key).ToList();
 
         logger.LogInformation("Fetching dependency graph for build {buildId}...", build.Id);
-        var graph = await barClient.GetBuildGraphAsync(build.Id, includeToolset: true);
+        var graph = await barClient.GetBuildGraphAsync(build.Id);
         var candidateBuildsByRepo = BuildGraphTraversal.GetCandidateBuilds(
             build.Id,
             graph,

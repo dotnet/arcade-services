@@ -288,9 +288,9 @@ public class BarApiClient : IBarApiClient
         return _barClient.Builds.GetBuildAsync(buildId, includeAssetLocation);
     }
 
-    public async Task<IReadOnlyCollection<Build>> GetBuildGraphAsync(int buildId, bool includeToolset = false)
+    public async Task<IReadOnlyCollection<Build>> GetBuildGraphAsync(int buildId)
     {
-        var graph = await _barClient.Builds.GetBuildGraphAsync(buildId, includeToolset);
+        var graph = await _barClient.Builds.GetBuildGraphAsync(buildId);
         return graph.Builds.Values;
     }
 

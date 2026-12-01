@@ -59,7 +59,6 @@ namespace Microsoft.DotNet.ProductConstructionService.Client
 
         Task<Models.BuildGraph> GetBuildGraphAsync(
             int id,
-            bool? includeToolset = default,
             CancellationToken cancellationToken = default
         );
 
@@ -458,7 +457,6 @@ namespace Microsoft.DotNet.ProductConstructionService.Client
 
         public async Task<Models.BuildGraph> GetBuildGraphAsync(
             int id,
-            bool? includeToolset = default,
             CancellationToken cancellationToken = default
         )
         {
@@ -472,10 +470,6 @@ namespace Microsoft.DotNet.ProductConstructionService.Client
                 "/api/builds/{id}/graph".Replace("{id}", Uri.EscapeDataString(Client.Serialize(id))),
                 false);
 
-            if (includeToolset != default)
-            {
-                _url.AppendQuery("includeToolset", Client.Serialize(includeToolset));
-            }
             _url.AppendQuery("api-version", Client.Serialize(apiVersion));
 
 

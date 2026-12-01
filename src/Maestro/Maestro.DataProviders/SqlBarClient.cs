@@ -439,9 +439,9 @@ public class SqlBarClient : ISqlBarClient
         }
     }
 
-    public async Task<IReadOnlyCollection<Build>> GetBuildGraphAsync(int buildId, bool includeToolset = false)
+    public async Task<IReadOnlyCollection<Build>> GetBuildGraphAsync(int buildId)
     {
-        var builds = await _context.GetBuildGraphAsync(buildId, includeToolset);
+        var builds = await _context.GetBuildGraphAsync(buildId);
         return builds.Select(ToClientModelBuild).ToList();
     }
 

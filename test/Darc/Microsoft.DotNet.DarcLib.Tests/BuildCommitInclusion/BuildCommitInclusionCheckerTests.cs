@@ -78,7 +78,7 @@ public class BuildCommitInclusionCheckerTests
             BuildCommit,
             false,
             It.IsAny<CancellationToken>()), Times.Once);
-        _bar.Verify(bar => bar.GetBuildGraphAsync(1, true), Times.Once);
+        _bar.Verify(bar => bar.GetBuildGraphAsync(1), Times.Once);
         _repositoryClones.Verify(clones => clones.PrepareCloneAsync(
             It.IsAny<string>(),
             It.IsAny<string>(),
@@ -223,7 +223,7 @@ public class BuildCommitInclusionCheckerTests
             42, [new RepositoryCommit("not-a-repository", "bad")], cancellationToken: CancellationToken.None);
 
         await action.Should().ThrowAsync<DarcException>().WithMessage("*Build 42 was not found*");
-        _bar.Verify(bar => bar.GetBuildGraphAsync(It.IsAny<int>(), It.IsAny<bool>()), Times.Never);
+        _bar.Verify(bar => bar.GetBuildGraphAsync(It.IsAny<int>()), Times.Never);
     }
 
     [TestCase(404)]
@@ -256,7 +256,7 @@ public class BuildCommitInclusionCheckerTests
     private void SetGraph(Build root, params Build[] dependencies)
     {
         _bar.Setup(bar => bar.GetBuildAsync(root.Id, false)).ReturnsAsync(root);
-        _bar.Setup(bar => bar.GetBuildGraphAsync(root.Id, true)).ReturnsAsync([root, .. dependencies]);
+        _bar.Setup(bar => bar.GetBuildGraphAsync(root.Id)).ReturnsAsync([root, .. dependencies]);
     }
 
     private static Mock<ICommitInclusionCheck> CreateCheck(string name, bool matches, List<string> calls)

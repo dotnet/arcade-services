@@ -56,7 +56,7 @@ internal class BuildCommitInclusionTests : CodeFlowTestsBase
             AzureDevOpsRepository = Repository,
         };
         _basicBarClient.Setup(bar => bar.GetBuildAsync(1, false)).ReturnsAsync(build);
-        _basicBarClient.Setup(bar => bar.GetBuildGraphAsync(1, true)).ReturnsAsync([build]);
+        _basicBarClient.Setup(bar => bar.GetBuildGraphAsync(1)).ReturnsAsync([build]);
         var checker = new BuildCommitInclusionChecker(
             _basicBarClient.Object,
             Mock.Of<IVmrCloneManager>(),

@@ -2156,8 +2156,8 @@ SHAs must contain 7 to 40 hexadecimal characters. Use `--output-format json`
 for JSON instead of the default text output. As with other DARC commands,
 verbose logs or warnings may appear on stdout before the JSON.
 
-The command traverses the BAR build dependency graph (both product and toolset
-dependencies, up to 11 dependency edges) in breadth-first order. By default,
+The command traverses the BAR build dependency graph (up to 11 dependency
+edges) in breadth-first order. By default,
 released builds and their subtrees are excluded. Pass `--include-released` to
 allow checking a released build and traversing released dependencies within a
 window relative to the root build's `DateProduced` (default 90 days; override
