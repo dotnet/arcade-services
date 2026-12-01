@@ -24,6 +24,7 @@ public class MergePolicyBuilder(IBasicBarClient barClient, ILogger<IMergePolicy>
     private static List<IMergePolicy> BuildCommonMergePolicies(IEnumerable<string> ignoredChecks) =>
         [
             new VersionDetailsPropsMergePolicy(),
+            new ValidateGlobalJsonSdkMergePolicy(),
             new DontAutomergeDowngradesMergePolicy(),
             new ValidateCoherencyMergePolicy(),
             new AllChecksSuccessfulMergePolicy([.. ignoredChecks])

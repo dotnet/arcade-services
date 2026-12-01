@@ -45,6 +45,14 @@ public class DependencyFileManager : IDependencyFileManager
         { "dotnet", "tools" },
     }.ToImmutableDictionary();
 
+    public static ImmutableHashSet<string> KnownFlowManagedMsBuildSdkNames { get; } =
+        _knownAssetNames
+            .Where(asset => asset.Value == KnownDependencyType.GlobalJson
+                && _sdkMapping.TryGetValue(asset.Key, out var parent)
+                && parent == "msbuild-sdks")
+            .Select(asset => asset.Key)
+            .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
+
     private IGitRepo GetGitClient(string repoUri) => _gitClientFactory(repoUri);
 
     private readonly IVersionDetailsParser _versionDetailsParser;
