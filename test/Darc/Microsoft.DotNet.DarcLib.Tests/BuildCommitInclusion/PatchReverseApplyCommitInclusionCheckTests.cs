@@ -41,6 +41,9 @@ public class PatchReverseApplyCommitInclusionCheckTests
                 It.Is<string[]>(args => args[0] == "rev-list"), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ProcessExecutionResult { StandardOutput = $"{RequestedCommit} parent\n" });
         _repository.Setup(repo => repo.ExecuteGitCommand(
+                It.Is<string[]>(args => args[0] == "rev-parse"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ProcessExecutionResult { StandardOutput = "othercommit\n" });
+        _repository.Setup(repo => repo.ExecuteGitCommand(
                 It.Is<string[]>(args => args[0] == "reset"), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ProcessExecutionResult());
         _patches.Setup(patches => patches.CreateSinglePatchAsync(
@@ -73,8 +76,22 @@ public class PatchReverseApplyCommitInclusionCheckTests
             $"{RequestedCommit}^", RequestedCommit, _repoPath, It.IsAny<CancellationToken>()), Times.Once);
         _patches.Verify(patches => patches.ApplyPatch(
             It.IsAny<VmrIngestionPatch>(), _repoPath, true, false, true, true, It.IsAny<CancellationToken>()), Times.Once);
+        _repository.Verify(repo => repo.ForceCheckoutAsync(BuildCommit), Times.Once);
         _fileSystem.Verify(fileSystem => fileSystem.DeleteFile(It.IsAny<string>()), Times.Once);
         VerifyReset();
+    }
+
+    [Test]
+    public async Task SkipsCheckoutWhenBuildCommitIsAlreadyHead()
+    {
+        _repository.Setup(repo => repo.ExecuteGitCommand(
+                It.Is<string[]>(args => args[0] == "rev-parse"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ProcessExecutionResult { StandardOutput = $"{BuildCommit}\n" });
+
+        bool result = await CreateCheck().IsIncludedAsync(Context(), CancellationToken.None);
+
+        result.Should().BeTrue();
+        _repository.Verify(repo => repo.ForceCheckoutAsync(It.IsAny<string>()), Times.Never);
     }
 
     [Test]

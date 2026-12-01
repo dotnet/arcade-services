@@ -46,7 +46,10 @@ internal class BuildCommitInclusionTests : CodeFlowTestsBase
         var repository = ServiceProvider.GetRequiredService<ILocalGitRepoFactory>().Create(ProductRepoPath);
         var cloneManager = new Mock<IRepositoryCloneManager>();
         cloneManager.Setup(manager => manager.PrepareCloneAsync(
-                Repository, buildCommit, false, It.IsAny<CancellationToken>()))
+                Repository,
+                buildCommit,
+                false,
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(repository);
         var build = new Build(1, DateTimeOffset.MinValue, 0, false, false, buildCommit, [], [], [], [])
         {

@@ -21,6 +21,11 @@ public class PatchReverseApplyCommitInclusionCheck(
 
     public async Task<bool> IsIncludedAsync(CommitInclusionCheckContext context, CancellationToken cancellationToken)
     {
+        logger.LogInformation(
+            "Checking commit {commit} against {buildCommit} via patch reverse-apply...",
+            context.Commit,
+            context.BuildCommit);
+
         string patchPath = vmrInfo.TmpPath / $"commit-inclusion-{Guid.NewGuid():N}.patch";
         try
         {
@@ -44,6 +49,8 @@ public class PatchReverseApplyCommitInclusionCheck(
                 context.Commit,
                 context.Repository.Path,
                 cancellationToken);
+
+            await EnsureCheckedOutAsync(context.Repository, context.BuildCommit, cancellationToken);
 
             try
             {
@@ -76,6 +83,27 @@ public class PatchReverseApplyCommitInclusionCheck(
                     CancellationToken.None);
                 reset.ThrowIfFailed($"Failed to reset the clone to build commit {context.BuildCommit}");
             }
+        }
+    }
+
+    private async Task EnsureCheckedOutAsync(ILocalGitRepo repository, string commit, CancellationToken cancellationToken)
+    {
+        var head = await repository.ExecuteGitCommand(["rev-parse", "--verify", "HEAD"], cancellationToken);
+        if (head.Succeeded && string.Equals(head.StandardOutput.Trim(), commit, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        logger.LogInformation("Checking out {commit} in {path} for patch check...", commit, repository.Path);
+        try
+        {
+            await repository.ForceCheckoutAsync(commit);
+        }
+        catch (ProcessFailedException exception) when (exception.Message.Contains("files would be overwritten by checkout"))
+        {
+            var clean = await repository.ExecuteGitCommand(["clean", "-fdqx", "."], cancellationToken);
+            clean.ThrowIfFailed($"Couldn't clean the repository at {repository.Path}");
+            await repository.ForceCheckoutAsync(commit);
         }
     }
 }

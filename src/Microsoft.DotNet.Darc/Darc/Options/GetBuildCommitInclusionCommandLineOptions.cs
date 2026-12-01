@@ -7,6 +7,7 @@ using Microsoft.DotNet.Darc.Operations;
 using Microsoft.DotNet.DarcLib.BuildCommitInclusion;
 using Microsoft.DotNet.DarcLib.VirtualMonoRepo;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 #nullable enable
 namespace Microsoft.DotNet.Darc.Options;
@@ -16,6 +17,9 @@ internal class GetBuildCommitInclusionCommandLineOptions : CommandLineOptions<Ge
     public override string Verb => "get-build-commit-inclusion";
 
     public override string VerbDescription => "Reports whether repository commits are included in a BAR build.";
+
+    protected override LogLevel DefaultLogVerbosity =>
+        OutputFormat == DarcOutputType.json ? LogLevel.Warning : LogLevel.Information;
 
     public int Build { get; set; }
 

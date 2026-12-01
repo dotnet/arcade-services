@@ -44,6 +44,8 @@ public class BuildCommitInclusionChecker(
 
         var effectiveOptions = options ?? BuildCommitInclusionOptions.Default;
 
+        logger.LogInformation("Fetching build {buildId} from BAR...", buildId);
+
         Build? build;
         try
         {
@@ -66,6 +68,7 @@ public class BuildCommitInclusionChecker(
             .ToList();
         var requestedRepositories = groups.Select(group => group.Key).ToList();
 
+        logger.LogInformation("Fetching dependency graph for build {buildId}...", build.Id);
         var graph = await barClient.GetBuildGraphAsync(build.Id, includeToolset: true);
         var candidateBuildsByRepo = BuildGraphTraversal.GetCandidateBuilds(
             build.Id,
@@ -81,6 +84,7 @@ public class BuildCommitInclusionChecker(
 
             if (candidateBuilds.Count == 0)
             {
+                logger.LogInformation("No candidate builds found for {repository} in build {buildId}.", group.Key, buildId);
                 var notCheckedCommits = group
                     .Select(commit => new CommitInclusionResult(commit.Sha, CommitInclusionStatus.NotChecked))
                     .ToList();
@@ -91,6 +95,7 @@ public class BuildCommitInclusionChecker(
             }
             else
             {
+                logger.LogInformation("Found {count} candidate build(s) for {repository}.", candidateBuilds.Count, group.Key);
                 var commitResults = await CheckRepositoryCommitsAsync(group.ToList(), candidateBuilds, cancellationToken);
                 repositoryResult = new RepositoryInclusionResult(
                     group.Key,
@@ -115,6 +120,8 @@ public class BuildCommitInclusionChecker(
             resultsBySha[commit.Sha] = new CommitInclusionResult(commit.Sha, CommitInclusionStatus.CommitNotFound);
         }
 
+        ILocalGitRepo clone = await PrepareCloneAsync(candidateBuilds, cancellationToken);
+
         foreach (Build candidateBuild in candidateBuilds)
         {
             var remainingCommits = commits
@@ -128,7 +135,11 @@ public class BuildCommitInclusionChecker(
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            ILocalGitRepo clone = await PrepareCloneAsync(candidateBuild, cancellationToken);
+            logger.LogInformation(
+                "Checking {count} commit(s) against build {buildId} ({commit})...",
+                remainingCommits.Count,
+                candidateBuild.Id,
+                candidateBuild.Commit);
 
             foreach (RepositoryCommit commit in remainingCommits)
             {
@@ -164,27 +175,44 @@ public class BuildCommitInclusionChecker(
         return orderedResults;
     }
 
-    private async Task<ILocalGitRepo> PrepareCloneAsync(Build build, CancellationToken cancellationToken)
+    private async Task<ILocalGitRepo> PrepareCloneAsync(
+        IReadOnlyList<Build> candidateBuilds,
+        CancellationToken cancellationToken)
     {
+        Build firstBuild = candidateBuilds[0];
+        logger.LogInformation(
+            "Preparing clone of {repository} for build {buildId} ({commit})...",
+            firstBuild.AzureDevOpsRepository,
+            firstBuild.Id,
+            firstBuild.Commit);
+
         bool isVmrRepository = RepositoryUrlComparer.Instance.Equals(
-            build.AzureDevOpsRepository,
+            firstBuild.AzureDevOpsRepository,
             BuildCommitInclusionInput.VmrRepository);
 
         ILocalGitRepo clone;
         if (isVmrRepository)
         {
+            var remoteUris = candidateBuilds
+                .Select(build => build.AzureDevOpsRepository)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var requestedRefs = candidateBuilds
+                .Select(build => build.Commit)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
             clone = await vmrCloneManager.PrepareVmrAsync(
-                [build.AzureDevOpsRepository],
-                [build.Commit],
-                build.Commit,
+                remoteUris,
+                requestedRefs,
+                firstBuild.Commit,
                 resetToRemote: false,
                 cancellationToken);
         }
         else
         {
             clone = await repositoryCloneManager.PrepareCloneAsync(
-                build.AzureDevOpsRepository,
-                build.Commit,
+                firstBuild.AzureDevOpsRepository,
+                firstBuild.Commit,
                 resetToRemote: false,
                 cancellationToken);
         }

@@ -40,7 +40,10 @@ public class BuildCommitInclusionCheckerTests
         _repository.Setup(repo => repo.GetObjectTypeAsync(It.IsAny<string>())).ReturnsAsync(GitObjectType.Commit);
         _repositoryClones
             .Setup(clones => clones.PrepareCloneAsync(
-                It.IsAny<string>(), It.IsAny<string>(), false, It.IsAny<CancellationToken>()))
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                false,
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(_repository.Object);
         _vmrClones
             .Setup(clones => clones.PrepareVmrAsync(
@@ -77,7 +80,10 @@ public class BuildCommitInclusionCheckerTests
             It.IsAny<CancellationToken>()), Times.Once);
         _bar.Verify(bar => bar.GetBuildGraphAsync(1, true), Times.Once);
         _repositoryClones.Verify(clones => clones.PrepareCloneAsync(
-            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+            It.IsAny<string>(),
+            It.IsAny<string>(),
+            It.IsAny<bool>(),
+            It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]
@@ -98,7 +104,10 @@ public class BuildCommitInclusionCheckerTests
             Commits = new[] { new CommitInclusionResult(RequestedCommit, CommitInclusionStatus.Included, 2, "7654321") },
         });
         _repositoryClones.Verify(clones => clones.PrepareCloneAsync(
-            LegacyTargetRepository, "7654321", false, It.IsAny<CancellationToken>()), Times.Once);
+            LegacyTargetRepository,
+            "7654321",
+            false,
+            It.IsAny<CancellationToken>()), Times.Once);
         check.Verify(x => x.IsIncludedAsync(
             It.Is<CommitInclusionCheckContext>(context =>
                 context.Repository == _repository.Object
@@ -144,10 +153,13 @@ public class BuildCommitInclusionCheckerTests
             new CommitInclusionResult(commitIn2xx, CommitInclusionStatus.Included, 200, "2222222"),
             new CommitInclusionResult(commitIn1xx, CommitInclusionStatus.Included, 100, "1111111"));
         _vmrClones.Verify(clones => clones.PrepareVmrAsync(
-            It.IsAny<IReadOnlyCollection<string>>(),
-            It.IsAny<IReadOnlyCollection<string>>(),
-            "0000000",
+            It.Is<IReadOnlyCollection<string>>(remotes => remotes.SequenceEqual(new[] { VmrRepository })),
+            It.Is<IReadOnlyCollection<string>>(refs => refs.SequenceEqual(new[] { "2222222", "1111111", "0000000" })),
+            "2222222",
             false,
+            It.IsAny<CancellationToken>()), Times.Once);
+        check.Verify(x => x.IsIncludedAsync(
+            It.Is<CommitInclusionCheckContext>(c => c.BuildCommit == "0000000"),
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -260,7 +272,10 @@ public class BuildCommitInclusionCheckerTests
     private void VerifyNoCloneOrCheck(Mock<ICommitInclusionCheck> check)
     {
         _repositoryClones.Verify(clones => clones.PrepareCloneAsync(
-            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+            It.IsAny<string>(),
+            It.IsAny<string>(),
+            It.IsAny<bool>(),
+            It.IsAny<CancellationToken>()), Times.Never);
         _vmrClones.Verify(clones => clones.PrepareVmrAsync(
             It.IsAny<IReadOnlyCollection<string>>(),
             It.IsAny<IReadOnlyCollection<string>>(),
