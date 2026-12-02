@@ -6,6 +6,7 @@ using Maestro.MergePolicyEvaluation;
 using Microsoft.DotNet.DarcLib;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.DotNet.DarcLib.Models.Darc;
+using Microsoft.DotNet.DarcLib.VirtualMonoRepo;
 using Microsoft.DotNet.ProductConstructionService.Client.Models;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -38,6 +39,7 @@ public class ValidateGlobalJsonSdkMergePolicyTests
         """;
 
     private Mock<IRemote> _mockRemote = null!;
+    private Mock<IBasicBarClient> _mockBarClient = null!;
     private ValidateGlobalJsonSdkMergePolicy _policy = null!;
     private PullRequestUpdateSummary _prSummary = null!;
 
@@ -45,7 +47,8 @@ public class ValidateGlobalJsonSdkMergePolicyTests
     public void Setup()
     {
         _mockRemote = new Mock<IRemote>(MockBehavior.Strict);
-        _policy = new ValidateGlobalJsonSdkMergePolicy();
+        _mockBarClient = new Mock<IBasicBarClient>(MockBehavior.Strict);
+        _policy = new ValidateGlobalJsonSdkMergePolicy(_mockBarClient.Object);
         _prSummary = new PullRequestUpdateSummary(
             url: "https://github.com/test/repo/pull/123",
             coherencyCheckSuccessful: null,
@@ -180,25 +183,106 @@ public class ValidateGlobalJsonSdkMergePolicyTests
         policies.Should().ContainSingle(policy => policy.Name == "GlobalJsonSdk");
       }
 
-      [Test]
-      public async Task EvaluateAsync_WhenForwardFlow_ShouldSucceedWithoutReadingFiles()
+      [TestCase("1.2.3", VersionDetailsXml, MergePolicyEvaluationStatus.DecisiveSuccess)]
+      [TestCase("2.0.0", VersionDetailsXml, MergePolicyEvaluationStatus.DecisiveFailure)]
+      [TestCase("1.2.3", "<Dependencies />", MergePolicyEvaluationStatus.DecisiveFailure)]
+      [TestCase("2.0.0", PinnedVersionDetailsXml, MergePolicyEvaluationStatus.DecisiveSuccess)]
+      public async Task EvaluateAsync_WhenForwardFlow_ShouldValidateMappedRepository(
+        string version, string versionDetailsXml, MergePolicyEvaluationStatus expectedStatus)
       {
-        // Arrange
+        const string sourceRepo = "https://github.com/test/source";
+        const string mapping = "mapped-source";
         _prSummary.CodeFlowDirection = CodeFlowDirection.ForwardFlow;
+        var subscriptionId = Guid.NewGuid();
+        _prSummary.ContainedUpdates.Add(new SubscriptionUpdateSummary(subscriptionId, 1, sourceRepo, "abc123"));
+        _mockBarClient.Setup(client => client.GetSubscriptionAsync(subscriptionId))
+          .ReturnsAsync(CreateSubscription(subscriptionId, mapping));
+        var relativeBasePath = VmrInfo.GetRelativeRepoSourcesPath(mapping);
+        SetupFiles($"{{\"msbuild-sdks\": {{\"{SdkName}\": \"{version}\"}}}}", versionDetailsXml, relativeBasePath);
 
-        // Act
         var result = await _policy.EvaluateAsync(_prSummary, _mockRemote.Object);
 
-        // Assert
-        result.Status.Should().Be(MergePolicyEvaluationStatus.DecisiveSuccess);
-        result.Title.Should().Contain("Skipped for forward-flow PRs");
+        result.Status.Should().Be(expectedStatus);
+        if (expectedStatus == MergePolicyEvaluationStatus.DecisiveFailure)
+        {
+          result.Message.Should().Contain(SdkName);
+          result.Message.Should().Contain((string)(relativeBasePath / VersionFiles.GlobalJson));
+          result.Message.Should().Contain((string)(relativeBasePath / VersionFiles.VersionDetailsXml));
+        }
+        _mockRemote.VerifyAll();
+        _mockBarClient.VerifyAll();
+      }
+
+      [Test]
+      public async Task EvaluateAsync_WhenForwardFlowMappingIsMissing_ShouldFailDecisively()
+      {
+        _prSummary.CodeFlowDirection = CodeFlowDirection.ForwardFlow;
+        var subscriptionId = Guid.NewGuid();
+        _prSummary.ContainedUpdates.Add(new SubscriptionUpdateSummary(subscriptionId, 1, "https://github.com/test/source", "abc123"));
+        _mockBarClient.Setup(client => client.GetSubscriptionAsync(subscriptionId))
+          .ReturnsAsync(CreateSubscription(subscriptionId, null));
+
+        var result = await _policy.EvaluateAsync(_prSummary, _mockRemote.Object);
+
+        result.Status.Should().Be(MergePolicyEvaluationStatus.DecisiveFailure);
+        result.Message.Should().Contain("mapping");
+        _mockBarClient.VerifyAll();
         _mockRemote.VerifyNoOtherCalls();
       }
 
-    private void SetupFiles(string globalJson, string versionDetailsXml)
+      [TestCase(0)]
+      [TestCase(2)]
+      public async Task EvaluateAsync_WhenForwardFlowUpdateCountIsInvalid_ShouldFailDecisively(int updateCount)
+      {
+        _prSummary.CodeFlowDirection = CodeFlowDirection.ForwardFlow;
+        for (var index = 0; index < updateCount; index++)
+        {
+          _prSummary.ContainedUpdates.Add(new SubscriptionUpdateSummary(Guid.NewGuid(), 1, "https://github.com/test/source", "abc123"));
+        }
+
+        var result = await _policy.EvaluateAsync(_prSummary, _mockRemote.Object);
+
+        result.Status.Should().Be(MergePolicyEvaluationStatus.DecisiveFailure);
+        _mockBarClient.VerifyNoOtherCalls();
+        _mockRemote.VerifyNoOtherCalls();
+      }
+
+      [Test]
+      public async Task EvaluateAsync_WhenForwardFlowSubscriptionIsMissing_ShouldFailTransiently()
+      {
+        _prSummary.CodeFlowDirection = CodeFlowDirection.ForwardFlow;
+        var subscriptionId = Guid.NewGuid();
+        _prSummary.ContainedUpdates.Add(new SubscriptionUpdateSummary(subscriptionId, 1, "https://github.com/test/source", "abc123"));
+        _mockBarClient.Setup(client => client.GetSubscriptionAsync(subscriptionId))
+          .ReturnsAsync((Subscription)null!);
+
+        var result = await _policy.EvaluateAsync(_prSummary, _mockRemote.Object);
+
+        result.Status.Should().Be(MergePolicyEvaluationStatus.TransientFailure);
+        result.Message.Should().Contain("subscription");
+        _mockBarClient.VerifyAll();
+        _mockRemote.VerifyNoOtherCalls();
+      }
+
+      private static Subscription CreateSubscription(Guid subscriptionId, string? targetDirectory) => new(
+          id: subscriptionId,
+          mergePrs: false,
+          enabled: true,
+          sourceEnabled: true,
+          autoApprove: false,
+          sourceRepository: "https://github.com/test/source",
+          targetRepository: "https://github.com/test/vmr",
+          targetBranch: "main",
+          ignoredChecks: [],
+          sourceDirectory: null,
+          targetDirectory: targetDirectory,
+          pullRequestFailureNotificationTags: null,
+          excludedAssets: null);
+
+      private void SetupFiles(string globalJson, string versionDetailsXml, UnixPath? relativeBasePath = null)
     {
         _mockRemote.Setup(r => r.GetFileContentsAsync(
-                VersionFiles.GlobalJson,
+            relativeBasePath == null ? VersionFiles.GlobalJson : relativeBasePath / VersionFiles.GlobalJson,
                 _prSummary.TargetRepoUrl,
                 _prSummary.HeadBranch))
             .ReturnsAsync(globalJson);
@@ -209,7 +293,7 @@ public class ValidateGlobalJsonSdkMergePolicyTests
           _prSummary.TargetRepoUrl,
           _prSummary.HeadBranch,
           null,
-          null))
+          relativeBasePath))
         .ReturnsAsync(dependencies);
     }
 }

@@ -10,25 +10,50 @@ using Maestro.MergePolicyEvaluation;
 using Microsoft.DotNet.DarcLib;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.DotNet.DarcLib.Models.Darc;
+using Microsoft.DotNet.DarcLib.VirtualMonoRepo;
 
 #nullable enable
 namespace Maestro.MergePolicies;
 
-public class ValidateGlobalJsonSdkMergePolicy : MergePolicy
+public class ValidateGlobalJsonSdkMergePolicy(IBasicBarClient barClient) : MergePolicy
 {
     public override string Name => "GlobalJsonSdk";
 
-    public override string DisplayName => "Flow-managed MSBuild SDK Validation Merge Policy";
+    public override string DisplayName => "MSBuild SDK Validation Merge Policy";
 
     public override async Task<MergePolicyEvaluationResult> EvaluateAsync(PullRequestUpdateSummary pr, IRemote remote)
     {
+        UnixPath? relativeBasePath = null;
         if (pr.CodeFlowDirection == CodeFlowDirection.ForwardFlow)
         {
-            return SucceedDecisively($"{DisplayName}: Skipped for forward-flow PRs");
+            if (pr.ContainedUpdates.Count != 1)
+            {
+                return FailDecisively($"Failed to evaluate {DisplayName}", "A forward-flow PR must contain exactly one subscription update.");
+            }
+
+            try
+            {
+                var subscription = await barClient.GetSubscriptionAsync(pr.ContainedUpdates.First().SubscriptionId);
+                if (subscription == null)
+                {
+                    return FailTransiently($"Failed to evaluate {DisplayName}", "Could not retrieve the subscription for this forward-flow PR.");
+                }
+
+                if (string.IsNullOrEmpty(subscription.TargetDirectory))
+                {
+                    return FailDecisively($"Failed to evaluate {DisplayName}", "The forward-flow subscription has no target directory configured for its repository mapping.");
+                }
+
+                relativeBasePath = VmrInfo.GetRelativeRepoSourcesPath(subscription.TargetDirectory);
+            }
+            catch
+            {
+                return FailTransiently($"Failed to evaluate {DisplayName}", "An error occurred while determining the source repository mapping for this forward-flow PR.");
+            }
         }
 
-        string globalJsonPath = VersionFiles.GlobalJson;
-        string versionDetailsPath = VersionFiles.VersionDetailsXml;
+        string globalJsonPath = relativeBasePath == null ? VersionFiles.GlobalJson : relativeBasePath / VersionFiles.GlobalJson;
+        string versionDetailsPath = relativeBasePath == null ? VersionFiles.VersionDetailsXml : relativeBasePath / VersionFiles.VersionDetailsXml;
 
         string globalJsonContent;
         try
@@ -49,7 +74,7 @@ public class ValidateGlobalJsonSdkMergePolicy : MergePolicy
         IEnumerable<DependencyDetail> dependencies;
         try
         {
-            dependencies = await remote.GetDependenciesAsync(pr.TargetRepoUrl, pr.HeadBranch);
+            dependencies = await remote.GetDependenciesAsync(pr.TargetRepoUrl, pr.HeadBranch, relativeBasePath: relativeBasePath);
         }
         catch (DependencyFileNotFoundException)
         {
