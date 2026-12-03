@@ -34,7 +34,7 @@ them:
 
 1. **Install Visual Studio (Preview)** with the `Azure Development => .NET Aspire SDK (Preview)`
    workload and `ASP.NET and web development => .NET 8.0/9.0 WebAssembly Build Tools`.
-2. **Install Docker Desktop** (https://www.docker.com/products/docker-desktop).
+2. **Install WSL containers** (`wslc`, WSL 3.0.2 or later; `wsl --update`).
 3. **Install SQL Server Express**
    (https://www.microsoft.com/en-us/sql-server/sql-server-downloads).
 4. **`git config --system core.longpaths true`** — needs an **elevated** shell, so the user must run
@@ -42,7 +42,7 @@ them:
 5. **Join the `maestro-auth-test` GitHub org** — someone must add the user manually.
 6. **Get read access to the `ProductConstructionDev` KeyVault** — someone must grant it.
 
-For each, verify whether it is already satisfied where possible (e.g. `docker info`, `dotnet --info`,
+For each, verify whether it is already satisfied where possible (e.g. `wslc version`, `dotnet --info`,
 checking a `sqlcmd`/SQL connection) and report ✅ / ❌ with the remediation from the list above.
 
 ## Steps the Skill Can Run
@@ -99,7 +99,7 @@ in only the user-provided paths. **Never hardcode another machine's paths.**
 
 ## Validation
 
-- `docker info` succeeds (Docker Desktop running).
+- `wslc version` succeeds (WSL containers available).
 - `dotnet build` of the solution / `Maestro.Data` succeeds (warnings are errors in this repo).
 - `dotnet ef ... database update` reports `Done.` and the `Repositories` rows exist.
 - Optionally run the service: set `ProductConstructionService.AppHost` as startup project (or
