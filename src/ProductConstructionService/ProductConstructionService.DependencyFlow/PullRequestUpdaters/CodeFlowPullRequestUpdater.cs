@@ -249,13 +249,18 @@ internal class CodeFlowPullRequestUpdater : PullRequestUpdater
                 throw new InvalidOperationException("Inconsistent state: pr is null but prInfo is not");
             }
 
+            pr.ServiceGeneratedCommits = await _serviceCommitTracker.GetReachableCommitsAsync(
+                _gitClient,
+                executionResult.TargetRepoPath,
+                pr.HeadBranch,
+                pr.ServiceGeneratedCommits);
+
             await UpdateCodeFlowPullRequestAsync(
                 update,
                 pr,
                 prInfo,
                 previousSourceSha,
                 subscription,
-                executionResult.TargetRepoPath,
                 codeFlowRes.DependencyUpdates,
                 upstreamRepoDiffs);
 
@@ -460,7 +465,6 @@ internal class CodeFlowPullRequestUpdater : PullRequestUpdater
                 prInfo,
                 previousSourceSha,
                 subscription,
-                localTargetRepoPath,
                 codeFlowResult?.DependencyUpdates ?? [],
                 upstreamRepoDiffs,
                 skipCodeflowApprovalCheck: true);
@@ -635,7 +639,6 @@ internal class CodeFlowPullRequestUpdater : PullRequestUpdater
         PullRequest prInfo,
         string? previousSourceSha,
         SubscriptionDTO subscription,
-        NativePath localTargetRepoPath,
         List<DependencyUpdate> newDependencyUpdates,
         IReadOnlyCollection<UpstreamRepoDiff>? upstreamRepoDiffs,
         bool skipCodeflowApprovalCheck = false)
@@ -700,11 +703,6 @@ internal class CodeFlowPullRequestUpdater : PullRequestUpdater
             pullRequest.LastUpdate = DateTime.UtcNow;
             pullRequest.NextBuildsToProcess.Remove(update.SubscriptionId);
             pullRequest.BlockedFromFutureUpdates = false; // if a sub is blocked, and someone force triggers it, we can continue flowing afterwards
-            pullRequest.ServiceGeneratedCommits = await _serviceCommitTracker.GetReachableCommitsAsync(
-                _gitClient,
-                localTargetRepoPath,
-                pullRequest.HeadBranch,
-                pullRequest.ServiceGeneratedCommits);
             await _stateManager.SetCheckReminderAsync(pullRequest, prInfo!, isCodeFlow: true);
             await _stateManager.UnsetUpdateReminderAsync(isCodeFlow: true);
             if (!skipCodeflowApprovalCheck

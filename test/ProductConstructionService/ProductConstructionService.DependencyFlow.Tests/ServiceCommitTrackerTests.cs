@@ -23,7 +23,7 @@ internal class ServiceCommitTrackerTests
     [SetUp]
     public void SetUp()
     {
-        _tracker = new ServiceCommitTracker();
+        _tracker = new ServiceCommitTracker(NullLogger<ServiceCommitTracker>.Instance);
     }
 
     [Test]
@@ -34,6 +34,9 @@ internal class ServiceCommitTrackerTests
         _tracker.TrackCommit(RepositoryPath, commit);
 
         Mock<ILocalGitClient> gitClient = new();
+        gitClient
+            .Setup(client => client.GitRefExists(RepositoryPath, commit, CancellationToken.None))
+            .ReturnsAsync(true);
         gitClient
             .Setup(client => client.IsAncestorCommit(RepositoryPath, commit, Branch))
             .ReturnsAsync(true);
@@ -55,6 +58,9 @@ internal class ServiceCommitTrackerTests
         _tracker.ReplaceCommit(RepositoryPath, originalCommit, amendedCommit);
 
         Mock<ILocalGitClient> gitClient = new();
+        gitClient
+            .Setup(client => client.GitRefExists(RepositoryPath, amendedCommit, CancellationToken.None))
+            .ReturnsAsync(true);
         gitClient
             .Setup(client => client.IsAncestorCommit(RepositoryPath, It.IsAny<string>(), Branch))
             .ReturnsAsync(true);
@@ -81,6 +87,9 @@ internal class ServiceCommitTrackerTests
 
         Mock<ILocalGitClient> gitClient = new();
         gitClient
+            .Setup(client => client.GitRefExists(RepositoryPath, It.IsAny<string>(), CancellationToken.None))
+            .ReturnsAsync(true);
+        gitClient
             .Setup(client => client.IsAncestorCommit(RepositoryPath, It.IsAny<string>(), Branch))
             .ReturnsAsync((string _, string commit, string _) => commit != temporaryWorkBranchCommit);
 
@@ -93,6 +102,34 @@ internal class ServiceCommitTrackerTests
 
         // Assert
         commits.Should().Equal(previousServiceCommit, finalServiceCommit);
+    }
+
+    [Test]
+    public async Task GetReachableCommitsAsyncDiscardsMissingPreviouslyTrackedCommits()
+    {
+        // Arrange
+        const string missingCommit = "unpushed-commit-from-another-replica";
+        const string pushedCommit = "pushed-commit";
+        _tracker.TrackCommit(RepositoryPath, pushedCommit);
+
+        Mock<ILocalGitClient> gitClient = new(MockBehavior.Strict);
+        gitClient
+            .Setup(client => client.GitRefExists(RepositoryPath, missingCommit, CancellationToken.None))
+            .ReturnsAsync(false);
+        gitClient
+            .Setup(client => client.GitRefExists(RepositoryPath, pushedCommit, CancellationToken.None))
+            .ReturnsAsync(true);
+        gitClient
+            .Setup(client => client.IsAncestorCommit(RepositoryPath, pushedCommit, Branch))
+            .ReturnsAsync(true);
+
+        // Act
+        List<string> commits = await _tracker.GetReachableCommitsAsync(
+            gitClient.Object, RepositoryPath, Branch, [missingCommit]);
+
+        // Assert
+        commits.Should().Equal(pushedCommit);
+        gitClient.Verify(client => client.IsAncestorCommit(RepositoryPath, missingCommit, Branch), Times.Never);
     }
 }
 
