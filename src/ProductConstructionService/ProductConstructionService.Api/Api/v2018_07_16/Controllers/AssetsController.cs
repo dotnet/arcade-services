@@ -23,6 +23,9 @@ namespace ProductConstructionService.Api.Api.v2018_07_16.Controllers;
 [ApiVersion("2018-07-16")]
 public class AssetsController : ControllerBase
 {
+    protected const string InvalidNugetFeedLocationMessage =
+        "NuGet feed locations must use HTTPS and belong to the an allowed Azure DevOps organization (or nuget.org).";
+
     protected readonly BuildAssetRegistryContext _context;
 
     public AssetsController(BuildAssetRegistryContext context)
@@ -121,14 +124,21 @@ public class AssetsController : ControllerBase
 
     /// <summary>
     ///   Adds a new <see cref="AssetLocation"/> to an existing <see cref="Asset"/> object.
+    ///   NuGet feeds must belong to the dnceng Azure DevOps organization or nuget.org.
     /// </summary>
     /// <param name="assetId">The id of the <see cref="Asset"/> to add the <see cref="AssetLocation"/> to.</param>
     /// <param name="location">The location to add to the Asset.</param>
     /// <param name="assetLocationType">The type of the location.</param>
     [HttpPost("{assetId}/locations")]
     [SwaggerApiResponse(HttpStatusCode.Created, Type = typeof(AssetLocation), Description = "AssetLocation successfully added")]
+    [SwaggerApiResponse(HttpStatusCode.BadRequest, Type = typeof(ApiError), Description = InvalidNugetFeedLocationMessage)]
     public async Task<IActionResult> AddAssetLocationToAsset(int assetId, [Required] string location, [Required] LocationType assetLocationType)
     {
+        if (!IsAllowedAssetLocation(location, assetLocationType))
+        {
+            return BadRequest(new ApiError(InvalidNugetFeedLocationMessage));
+        }
+
         var assetLocation = new Maestro.Data.Models.AssetLocation
         {
             Location = location,
@@ -164,6 +174,29 @@ public class AssetsController : ControllerBase
                 id = assetLocation.Id
             },
             new AssetLocation(assetLocation));
+    }
+
+    protected static bool IsAllowedAssetLocation(string location, LocationType locationType)
+    {
+        if (locationType != LocationType.NugetFeed)
+        {
+            return true;
+        }
+
+        if (!Uri.TryCreate(location, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps ||
+            !uri.IsDefaultPort ||
+            !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            return false;
+        }
+
+        return uri.Host.Equals("api.nuget.org", StringComparison.OrdinalIgnoreCase) ||
+            uri.Host.Equals("www.nuget.org", StringComparison.OrdinalIgnoreCase) ||
+            uri.Host.Equals("nuget.org", StringComparison.OrdinalIgnoreCase) ||
+            uri.Host.Equals("dnceng.pkgs.visualstudio.com", StringComparison.OrdinalIgnoreCase) ||
+            (uri.Host.Equals("pkgs.dev.azure.com", StringComparison.OrdinalIgnoreCase) &&
+                uri.AbsolutePath.StartsWith("/dnceng/", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

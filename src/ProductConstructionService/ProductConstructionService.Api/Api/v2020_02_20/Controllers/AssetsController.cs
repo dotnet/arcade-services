@@ -26,14 +26,22 @@ public class AssetsController : v2018_07_16.Controllers.AssetsController
 
     /// <summary>
     ///   Receive a list of pairs of AssetId and AssetLocation and persist them on BAR.
+    ///   NuGet feeds must belong to the dnceng Azure DevOps organization or nuget.org.
     /// </summary>
     /// <param name="updates">A list of AssetId and Location that should be persisted.</param>
     [HttpPost("bulk-add-locations")]
     [SwaggerApiResponse(HttpStatusCode.Created, Description = "AssetLocation successfully added")]
+    [SwaggerApiResponse(HttpStatusCode.BadRequest, Type = typeof(ApiError), Description = InvalidNugetFeedLocationMessage)]
     public async Task<IActionResult> BulkAddLocations([Required, FromBody] IEnumerable<AssetAndLocation> updates)
     {
+        var updatesToApply = updates.ToList();
+        if (updatesToApply.Any(update => !IsAllowedAssetLocation(update.Location, update.LocationType)))
+        {
+            return BadRequest(new ApiError(InvalidNugetFeedLocationMessage));
+        }
+
         var errorsToReport = new List<string>();
-        var groupsOfAssetsToUpdate = updates.GroupBy(upd => upd.AssetId);
+        var groupsOfAssetsToUpdate = updatesToApply.GroupBy(upd => upd.AssetId);
 
         foreach (var assetToUpdate in groupsOfAssetsToUpdate)
         {
