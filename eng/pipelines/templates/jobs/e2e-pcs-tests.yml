@@ -48,8 +48,8 @@ jobs:
 
   - template: /eng/pipelines/templates/steps/get-github-app-token.yml
     parameters:
-      azureSubscription: $(pcsDeploymentServiceConnection)
-      keyVaultName: $(keyVaultName)
+      azureSubscription: MaestroCIScenarioTest
+      keyVaultName: maestro-ci-kv
       keyName: maestro-ci-private-key
       appClientId: $(ciGitHubAppClientId)
       installationOwner: maestro-auth-test
