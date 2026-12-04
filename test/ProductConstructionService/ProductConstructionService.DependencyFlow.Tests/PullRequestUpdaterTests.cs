@@ -242,6 +242,18 @@ internal abstract class PullRequestUpdaterTests : SubscriptionOrPullRequestUpdat
             Times.Once);
     }
 
+    protected void AndBackflowShouldHaveBeenAttemptedOnce(Build build)
+    {
+        _backFlower.Verify(b => b.FlowBackAsync(
+            It.Is<Microsoft.DotNet.ProductConstructionService.Client.Models.Subscription>(s => s.Id == Subscription.Id),
+            It.Is<Microsoft.DotNet.ProductConstructionService.Client.Models.Build>(b => b.Id == build.Id && b.Commit == build.Commit),
+            It.IsAny<string>(),
+            It.IsAny<bool>(),
+            It.IsAny<bool>(),
+            It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
     protected void AndCodeShouldHaveBeenFlownForward(Build build, bool forceUpdate = false)
     {
         _forwardFlower
@@ -750,6 +762,18 @@ internal abstract class PullRequestUpdaterTests : SubscriptionOrPullRequestUpdat
             true,
             It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CodeFlowResult(true, [], new NativePath(VmrPath), []));
+    }
+
+    protected void WithBackflowThrowingNonContinuableNonLinearCodeflowException()
+    {
+        _backFlower.Setup(x => x.FlowBackAsync(
+            It.IsAny<Microsoft.DotNet.ProductConstructionService.Client.Models.Subscription>(),
+            It.IsAny<Microsoft.DotNet.ProductConstructionService.Client.Models.Build>(),
+            It.IsAny<string>(),
+            It.IsAny<bool>(),
+            It.IsAny<bool>(),
+            It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new BackflowNonContinuableNonLinearCodeflowException("vmr.sha", "required.baseline.sha", "target.head.sha"));
     }
 
 
