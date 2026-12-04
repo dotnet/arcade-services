@@ -6,7 +6,7 @@ The .NET Arcade Services repository contains the Product Construction Service (p
 
 ### Prerequisites and Environment Setup
 - Install .NET 10 SDK (the build script will download the specific required version automatically)
-- For full local development: Install Docker Desktop (required for Product Construction Service)
+- For full local development: Install WSL containers (`wslc`, WSL 3.0.2+; required for Product Construction Service, selected via `ASPIRE_CONTAINER_RUNTIME` in the AppHost `appsettings.json`)
 - For Windows development: Install Visual Studio with Azure Development and ASP.NET workloads
 - Configure git for long paths: `git config --global core.longpaths true`
 
@@ -29,7 +29,7 @@ Run unit tests: `./.dotnet/dotnet test --no-build`
 - **Product Construction Service (PCS)**: Main dependency flow service
   - `src/ProductConstructionService/` - API, web UI, workers
   - Local development: `dotnet run --project src/ProductConstructionService/ProductConstructionService.AppHost`
-  - Requires Docker Desktop and proper Aspire configuration
+  - Requires WSL containers (`wslc`) and proper Aspire configuration
 - **DARC CLI**: Command-line tool for dependency management
   - `src/Microsoft.DotNet.Darc/Darc/`  
   - Run with: `./.dotnet/dotnet run --project src/Microsoft.DotNet.Darc/Darc -- --help`
@@ -46,12 +46,12 @@ Run unit tests: `./.dotnet/dotnet test --no-build`
 After making changes, validate by testing these workflows:
 - **DARC CLI**: Run `darc --help` and verify command list appears correctly
 - **Build System**: Ensure `./build.sh` completes without new errors
-- **Product Construction Service**: If Docker is available, verify service starts without errors
+- **Product Construction Service**: If a container runtime (`wslc`) is available, verify service starts without errors
 - Do not ever run tests in `test\ProductConstructionService.ScenarioTests` as they require a whole service to be deployed
 
 ### Expected Build Failures and Limitations
 - Some unit tests fail in non-Windows environments due to path handling differences (normal)
-- Product Construction Service requires Docker Desktop which may not work in all environments
+- Product Construction Service requires WSL containers (`wslc`) which may not work in all environments
 - Integration tests require specific Azure and GitHub authentication setup (skip in development)
 
 ## Coding Guidelines
@@ -96,7 +96,7 @@ After making changes, validate by testing these workflows:
 - Azure Container Apps for hosting
 - .NET Aspire for local development orchestration
 - Redis for caching
-- Docker for local development
+- WSL containers (`wslc`) for local development
 
 ## Common File Locations
 - Main solution: `arcade-services.slnx`

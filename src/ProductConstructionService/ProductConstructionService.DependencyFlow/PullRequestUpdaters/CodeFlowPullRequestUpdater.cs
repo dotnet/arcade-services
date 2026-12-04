@@ -146,6 +146,19 @@ internal class CodeFlowPullRequestUpdater : PullRequestUpdater
                 e.Message,
                 SubscriptionOutcomeType.NotUpdatable);
         }
+        catch (BackflowNonContinuableNonLinearCodeflowException e)
+        {
+            // The VMR was last forward-flown from a different repo branch than the target, so flowing back would effectively replace the target branch's content with another branch's content
+            string outcomeMessage = $"Backflow was skipped because the VMR content was flown from a repository commit that is not on the {subscription.TargetBranch} branch."
+                + "Flowing it would replace the target branch with content of a different branch.";
+            _logger.LogWarning(
+                "Skipping backflow build {buildId} for subscription {subscriptionId} targeting {targetBranch}: {reason}",
+                build.Id,
+                subscription.Id,
+                subscription.TargetBranch,
+                e.Message);
+            return new SubscriptionUpdateResult(outcomeMessage, SubscriptionOutcomeType.NotUpdatable);
+        }
 
         CodeFlowResult? codeFlowRes = executionResult.CodeFlowResult;
         CodeFlowManualInterventionReason? manualInterventionReason = executionResult.ManualInterventionReason;
@@ -249,13 +262,18 @@ internal class CodeFlowPullRequestUpdater : PullRequestUpdater
                 throw new InvalidOperationException("Inconsistent state: pr is null but prInfo is not");
             }
 
+            pr.ServiceGeneratedCommits = await _serviceCommitTracker.GetReachableCommitsAsync(
+                _gitClient,
+                executionResult.TargetRepoPath,
+                pr.HeadBranch,
+                pr.ServiceGeneratedCommits);
+
             await UpdateCodeFlowPullRequestAsync(
                 update,
                 pr,
                 prInfo,
                 previousSourceSha,
                 subscription,
-                executionResult.TargetRepoPath,
                 codeFlowRes.DependencyUpdates,
                 upstreamRepoDiffs);
 
@@ -460,7 +478,6 @@ internal class CodeFlowPullRequestUpdater : PullRequestUpdater
                 prInfo,
                 previousSourceSha,
                 subscription,
-                localTargetRepoPath,
                 codeFlowResult?.DependencyUpdates ?? [],
                 upstreamRepoDiffs,
                 skipCodeflowApprovalCheck: true);
@@ -635,7 +652,6 @@ internal class CodeFlowPullRequestUpdater : PullRequestUpdater
         PullRequest prInfo,
         string? previousSourceSha,
         SubscriptionDTO subscription,
-        NativePath localTargetRepoPath,
         List<DependencyUpdate> newDependencyUpdates,
         IReadOnlyCollection<UpstreamRepoDiff>? upstreamRepoDiffs,
         bool skipCodeflowApprovalCheck = false)
@@ -700,11 +716,6 @@ internal class CodeFlowPullRequestUpdater : PullRequestUpdater
             pullRequest.LastUpdate = DateTime.UtcNow;
             pullRequest.NextBuildsToProcess.Remove(update.SubscriptionId);
             pullRequest.BlockedFromFutureUpdates = false; // if a sub is blocked, and someone force triggers it, we can continue flowing afterwards
-            pullRequest.ServiceGeneratedCommits = await _serviceCommitTracker.GetReachableCommitsAsync(
-                _gitClient,
-                localTargetRepoPath,
-                pullRequest.HeadBranch,
-                pullRequest.ServiceGeneratedCommits);
             await _stateManager.SetCheckReminderAsync(pullRequest, prInfo!, isCodeFlow: true);
             await _stateManager.UnsetUpdateReminderAsync(isCodeFlow: true);
             if (!skipCodeflowApprovalCheck

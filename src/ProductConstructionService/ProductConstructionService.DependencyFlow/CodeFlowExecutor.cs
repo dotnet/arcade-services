@@ -306,7 +306,7 @@ internal class CodeFlowExecutor : ICodeFlowExecutor
                     unsafeFlow: unsafeFlow,
                     cancellationToken: default);
         }
-        catch (Exception e) when (e is not NonLinearCodeflowException)
+        catch (Exception e) when (e is not NonLinearCodeflowException and not BackflowNonContinuableNonLinearCodeflowException)
         {
             _logger.LogError("Failed to flow source changes for build {buildId} in subscription {subscriptionId}",
                 build.Id,

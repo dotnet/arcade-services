@@ -4,7 +4,7 @@ Scope: `src/ProductConstructionService/`. Extends the root AGENTS.md. See `src/A
 
 ## Running locally
 - Run the service via the Aspire AppHost: `dotnet run --project ProductConstructionService.AppHost`.
-- Requires Docker Desktop running. Do not assume a plain `dotnet run` on the Api project is sufficient.
+- Requires WSL containers (`wslc`); the AppHost selects it via `ASPIRE_CONTAINER_RUNTIME` in `appsettings.json`. Do not assume a plain `dotnet run` on the Api project is sufficient.
 
 ## Conventions
 - The API uses Newtonsoft.Json with camelCase properties and camelCase string enums; dates are ISO-8601 UTC (`yyyy-MM-ddTHH:mm:ssZ`). Match this when adding contracts.

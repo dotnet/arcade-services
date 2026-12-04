@@ -242,6 +242,18 @@ internal abstract class PullRequestUpdaterTests : SubscriptionOrPullRequestUpdat
             Times.Once);
     }
 
+    protected void AndBackflowShouldHaveBeenAttemptedOnce(Build build)
+    {
+        _backFlower.Verify(b => b.FlowBackAsync(
+            It.Is<Microsoft.DotNet.ProductConstructionService.Client.Models.Subscription>(s => s.Id == Subscription.Id),
+            It.Is<Microsoft.DotNet.ProductConstructionService.Client.Models.Build>(b => b.Id == build.Id && b.Commit == build.Commit),
+            It.IsAny<string>(),
+            It.IsAny<bool>(),
+            It.IsAny<bool>(),
+            It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
     protected void AndCodeShouldHaveBeenFlownForward(Build build, bool forceUpdate = false)
     {
         _forwardFlower
@@ -640,7 +652,10 @@ internal abstract class PullRequestUpdaterTests : SubscriptionOrPullRequestUpdat
         return Disposable.Create(remote.VerifyAll);
     }
 
-    protected void WithForwardFlowConflict(Mock<IRemote> remote, IReadOnlyCollection<UnixPath> conflictedFiles)
+    protected void WithForwardFlowConflict(
+        Mock<IRemote> remote,
+        IReadOnlyCollection<UnixPath> conflictedFiles,
+        bool setUpMergeStatusUpdate = true)
     {
         remote
             .Setup(x => x.CommentPullRequestAsync(
@@ -648,12 +663,15 @@ internal abstract class PullRequestUpdaterTests : SubscriptionOrPullRequestUpdat
                 It.Is<string>(content => content.Contains("need to be manually resolved"))))
             .Returns(Task.CompletedTask);
 
-        // We re-evaulate checks after we push changes
-        remote
-            .Setup(r => r.CreateOrUpdatePullRequestMergeStatusInfoAsync(
-                It.Is<string>(uri => uri.StartsWith(Subscription.TargetDirectory != null ? VmrUri + "/pulls/" : InProgressPrUrl)),
-                It.IsAny<IReadOnlyCollection<MergePolicyEvaluationResult>>()))
-            .Returns(Task.CompletedTask);
+        if (setUpMergeStatusUpdate)
+        {
+            // We re-evaulate checks after we push changes
+            remote
+                .Setup(r => r.CreateOrUpdatePullRequestMergeStatusInfoAsync(
+                    It.Is<string>(uri => uri.StartsWith(Subscription.TargetDirectory != null ? VmrUri + "/pulls/" : InProgressPrUrl)),
+                    It.IsAny<IReadOnlyCollection<MergePolicyEvaluationResult>>()))
+                .Returns(Task.CompletedTask);
+        }
 
         var setup = _forwardFlower.Setup(x => x.FlowForwardAsync(
             It.IsAny<Microsoft.DotNet.ProductConstructionService.Client.Models.Subscription>(),
@@ -744,6 +762,18 @@ internal abstract class PullRequestUpdaterTests : SubscriptionOrPullRequestUpdat
             true,
             It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CodeFlowResult(true, [], new NativePath(VmrPath), []));
+    }
+
+    protected void WithBackflowThrowingNonContinuableNonLinearCodeflowException()
+    {
+        _backFlower.Setup(x => x.FlowBackAsync(
+            It.IsAny<Microsoft.DotNet.ProductConstructionService.Client.Models.Subscription>(),
+            It.IsAny<Microsoft.DotNet.ProductConstructionService.Client.Models.Build>(),
+            It.IsAny<string>(),
+            It.IsAny<bool>(),
+            It.IsAny<bool>(),
+            It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new BackflowNonContinuableNonLinearCodeflowException("vmr.sha", "required.baseline.sha", "target.head.sha"));
     }
 
 

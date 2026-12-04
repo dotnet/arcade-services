@@ -2,7 +2,7 @@
 
 1. Install the latest Preview VS.
   - Be sure to install the `ASP.NET and web development` => `.NET WebAssembly Build Tools`
-2. Install Docker Desktop:  `winget install --id Docker.Desktop`  or manually from https://www.docker.com/products/docker-desktop
+2. Install WSL containers (`wslc`, WSL 3.0.2 or later): `wsl --update`. The AppHost selects `wslc` via `ASPIRE_CONTAINER_RUNTIME` in its `appsettings.json`; override it with the environment variable of the same name (e.g. `docker`). `aspire doctor` shows the active runtime.
 3. Install Aspire: `winget install --id Microsoft.Aspire` or manually from https://aspire.dev
 4. Configure git to support long paths:
     ```ps1
@@ -44,12 +44,12 @@ When running locally:
 # Running the service locally
 
 To run the Product Construction Service locally:
-1. Start Docker Desktop.
+1. Make sure WSL containers work (`wslc version`).
 2. Run `aspire run` from the repo root or set the `ProductConstructionService.AppHost` as Startup Project in VS, and run it.
 
 # Debugging the front-end (BarViz) separately
 
-To debug BarViz without running Docker or the full Product Construction Service you can open `src\ProductConstructionService\BarVizBlazor.slnx` and run the `ProductConstructionService.BarViz.Hosting` project.
+To debug BarViz without running containers or the full Product Construction Service you can open `src\ProductConstructionService\BarVizBlazor.slnx` and run the `ProductConstructionService.BarViz.Hosting` project.
 
 It is also recommended to turn on the API redirection (in `src\ProductConstructionService\ProductConstructionService.BarViz.Hosting\appsettings.Development.json`) to point to the production API so that the front-end has data to work with:
 
@@ -68,11 +68,11 @@ After you completed the steps to run the service locally, you can run the scenar
     ```json
     {
     "PCS_BASEURI": "https://localhost:53180/",
-    "GITHUB_TOKEN": "[FILL SAME TOKEN AS YOU WOULD FOR DARC]",
     "DARC_PACKAGE_SOURCE": "[full path to your arcade-services]\\artifacts\\packages\\Debug\\NonShipping",
     "DARC_VERSION": "0.0.99-dev"
     }
     ```
+- The tests authenticate to GitHub as the Maestro CI GitHub App, the same as the E2E pipeline. When `GITHUB_TOKEN` is not set, they mint an installation token for `maestro-auth-test` by signing a JWT with the `maestro-ci-private-key` key in the `ProductConstructionInt` Key Vault. Log in with `az login` using an account that has sign permissions on that key. Some tests (e.g. ones creating check runs) only work with a GitHub App token, so setting `GITHUB_TOKEN` to a personal token is not recommended.
 - Build the Darc tool locally (it is run by the scenario tests):
     ```ps
     cd src\Microsoft.DotNet.Darc\Darc
