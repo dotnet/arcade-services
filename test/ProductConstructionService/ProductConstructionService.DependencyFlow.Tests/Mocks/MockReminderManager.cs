@@ -23,7 +23,7 @@ internal class MockReminderManager<T>
 
     public Task SetReminderAsync(T reminder, TimeSpan dueTime, bool isCodeFlow)
     {
-        Data[_key] = reminder;
+        Data.TryAdd(_key, reminder);
         return Task.CompletedTask;
     }
 
