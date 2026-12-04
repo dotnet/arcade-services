@@ -149,7 +149,7 @@ internal class CodeFlowPullRequestUpdater : PullRequestUpdater
         catch (BackflowNonContinuableNonLinearCodeflowException e)
         {
             // The VMR was last forward-flown from a different repo branch than the target, so flowing back would effectively replace the target branch's content with another branch's content
-            const string outcomeMessage = "Backflow skipped because the VMR content was last forward-flown from a repository commit that is not in the target branch's history. "
+            string outcomeMessage = $"Backflow was skipped because the VMR content was flown from a repository commit that is not on the {subscription.TargetBranch} branch."
                 + "Flowing it would replace the target branch with content of a different branch.";
             _logger.LogWarning(
                 "Skipping backflow build {buildId} for subscription {subscriptionId} targeting {targetBranch}: {reason}",
