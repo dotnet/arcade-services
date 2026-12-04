@@ -95,6 +95,11 @@ internal class PullRequestStateManager : IPullRequestStateManager
 
     public async Task ScheduleUpdateForLater(InProgressPullRequest pr, SubscriptionUpdateWorkItem update, bool isCodeFlow)
     {
+        // SetReminderAsync is a no-op when a reminder already exists, so an older deferred update would stay queued
+        // while NextBuildsToProcess points to this newer build. When the older reminder fired, it would be skipped
+        // as superseded and, with the check reminder unset below, nothing would ever process the PR again.
+        // Replace the existing reminder so the queued update always matches NextBuildsToProcess.
+        await UnsetUpdateReminderAsync(isCodeFlow);
         await SetUpdateReminderAsync(update, PullRequestUpdater.DefaultReminderDelay, isCodeFlow);
         await UnsetCheckReminderAsync(isCodeFlow);
         pr.NextBuildsToProcess[update.SubscriptionId] = update.BuildId;
