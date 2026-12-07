@@ -95,6 +95,7 @@ internal class PullRequestStateManager : IPullRequestStateManager
 
     public async Task ScheduleUpdateForLater(InProgressPullRequest pr, SubscriptionUpdateWorkItem update, bool isCodeFlow)
     {
+        await UnsetUpdateReminderAsync(isCodeFlow);
         await SetUpdateReminderAsync(update, PullRequestUpdater.DefaultReminderDelay, isCodeFlow);
         await UnsetCheckReminderAsync(isCodeFlow);
         pr.NextBuildsToProcess[update.SubscriptionId] = update.BuildId;

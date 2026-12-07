@@ -118,6 +118,11 @@ internal abstract class UpdaterTests : TestsWithServices
         Cache.Data.Remove(typeof(T).Name + "_" + GetPullRequestUpdaterId(subscription));
     }
 
+    protected void SetReminder<T>(Subscription subscription, T reminder) where T : WorkItem
+    {
+        Reminders.Reminders[typeof(T).Name + "_" + GetPullRequestUpdaterId(subscription)] = reminder;
+    }
+
     protected void SetExpectedReminder<T>(Subscription subscription, T reminder) where T : WorkItem
     {
         ExpectedReminders[typeof(T).Name + "_" + GetPullRequestUpdaterId(subscription)] = reminder;
