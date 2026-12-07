@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Dependencies>
-  <Source Uri="https://dev.azure.com/dnceng/internal/_git/dotnet-build-insights" Mapping="arcade-services" Sha="86d7ef59a2b3575ecac9ab211357d78d59f86917" BarId="344039" />
+  <Source Uri="https://dev.azure.com/dnceng/internal/_git/dotnet-build-insights" Mapping="arcade-services" Sha="3c0f0f881e017850b83bdf2d46c5380e12170f67" BarId="344051" />
   <ProductDependencies>
     <Dependency Name="Microsoft.DotNet.Internal.Logging" Version="1.1.0-beta.26566.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
