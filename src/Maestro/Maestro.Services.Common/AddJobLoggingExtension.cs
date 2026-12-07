@@ -7,6 +7,7 @@ using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Maestro.Services.Common;
 
@@ -23,6 +24,8 @@ public static class AddJobLoggingExtension
         ITelemetryChannel telemetryChannel)
     {
         bool isDevelopment = builder.Environment.IsDevelopment();
+        builder.Services.Configure<TelemetryConfiguration>(config =>
+            config.TelemetryInitializers.Add(new OperationCorrelationTelemetryInitializer()));
         if (!isDevelopment)
         {
             builder.Services.Configure<TelemetryConfiguration>(
@@ -44,7 +47,8 @@ public static class AddJobLoggingExtension
             builder.AddConsole();
         });
 
-        builder.Services.AddSingleton<TelemetryClient>();
+        builder.Services.AddSingleton(provider =>
+            new TelemetryClient(provider.GetRequiredService<IOptions<TelemetryConfiguration>>().Value));
 
         return builder;
     }
