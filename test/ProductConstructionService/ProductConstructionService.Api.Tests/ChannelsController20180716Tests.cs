@@ -6,7 +6,7 @@ using AwesomeAssertions;
 using Maestro.Data;
 using Maestro.DataProviders;
 using Maestro.DataProviders.ConfigurationIngestion;
-using Maestro.Services.Common.Cache;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.DotNet.DarcLib;
 using Microsoft.DotNet.GitHub.Authentication;
@@ -28,11 +28,12 @@ using ProductConstructionService.Api.Controllers;
 using ProductConstructionService.Api.v2018_07_16.Models;
 using ProductConstructionService.DependencyFlow.Tests.Mocks;
 using ProductConstructionService.DependencyFlow.WorkItems;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 
 namespace ProductConstructionService.Api.Tests;
 
 [TestFixture]
+[Category("SqlServer")]
 public partial class ChannelsController20180716Tests
 {
     [Test]

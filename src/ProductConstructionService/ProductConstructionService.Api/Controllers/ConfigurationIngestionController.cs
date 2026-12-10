@@ -13,7 +13,7 @@ using Microsoft.DotNet.MaestroConfiguration.Client.Models;
 using Microsoft.EntityFrameworkCore;
 using ProductConstructionService.Api.Api;
 using ProductConstructionService.Api.Configuration;
-using Maestro.Services.Common.Cache;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
 
 namespace ProductConstructionService.Api.Controllers;
 

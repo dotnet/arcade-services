@@ -6,10 +6,10 @@ using System.Net;
 using System.Text;
 using Azure.Core;
 using EntityFrameworkCore.Triggers;
-using Maestro.Common;
+using Microsoft.DotNet.Box.Common;
 using Microsoft.DotNet.Internal.Credentials;
 using Microsoft.DotNet.Internal.AzureDevOps.Authentication;
-using Maestro.Common.Telemetry;
+using Microsoft.DotNet.Box.Common.Telemetry;
 using Maestro.Data;
 using Maestro.Data.Models;
 using Maestro.DataProviders;
@@ -34,11 +34,11 @@ using ProductConstructionService.Api.Configuration;
 using ProductConstructionService.BarViz.Hosting;
 using ProductConstructionService.Api.Pages.DependencyFlow;
 using ProductConstructionService.Api.VirtualMonoRepo;
-using Maestro.Services.Common.Cache;
-using Maestro.Services.Common.FeatureFlags;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
+using Microsoft.DotNet.Box.ServiceDefaults.FeatureFlags;
 using ProductConstructionService.DependencyFlow;
-using Maestro.WorkItems;
-using Maestro.Services.Common;
+using Microsoft.DotNet.Box.WorkItems;
+using Microsoft.DotNet.Box.ServiceDefaults;
 
 namespace ProductConstructionService.Api;
 

@@ -1,0 +1,33 @@
+<Project>
+
+  <!--
+    Shared libraries from dotnet-eng-box (/shared) are referenced through BoxSharedReference items:
+
+      <BoxSharedReference Include="Microsoft.DotNet.Box.Common" />
+
+    In dotnet-eng-box (UseBoxSharedProjectReferences=true, see Directory.Build.props) they become project references
+    to $(BoxSharedSrcDir)<Name>/<Name>.csproj. In the product's home repo, where /shared does not exist, they become
+    package references. Their versions come from Directory.Packages.props and eng/Version.Details.props and are
+    flowed by Maestro from the dotnet-eng-box build that published the packages.
+
+    Keep this file identical in all products of dotnet-eng-box.
+  -->
+
+  <!--
+    The shared projects are not part of the product solution (the home repo couldn't load them). By default MSBuild
+    unsets Configuration/Platform for references to projects outside the solution, so they would build as Debug in a
+    Release build. Let them inherit the configuration of the product project instead.
+  -->
+  <PropertyGroup Condition="'$(UseBoxSharedProjectReferences)' == 'true'">
+    <ShouldUnsetParentConfigurationAndPlatform>false</ShouldUnsetParentConfigurationAndPlatform>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UseBoxSharedProjectReferences)' == 'true'">
+    <ProjectReference Include="@(BoxSharedReference->'$(BoxSharedSrcDir)%(Identity)\%(Identity).csproj')" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseBoxSharedProjectReferences)' != 'true'">
+    <PackageReference Include="@(BoxSharedReference)" />
+  </ItemGroup>
+
+</Project>

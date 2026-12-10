@@ -5,7 +5,7 @@ using System.Net;
 using Maestro.Data;
 using Maestro.MergePolicies;
 using Maestro.MergePolicyEvaluation;
-using Maestro.Services.Common.Cache;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
 using Microsoft.AspNetCore.ApiVersioning;
 using Microsoft.AspNetCore.ApiVersioning.Swashbuckle;
 using Microsoft.AspNetCore.Mvc;

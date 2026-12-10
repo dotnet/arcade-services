@@ -2,10 +2,10 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Diagnostics;
-using Maestro.Common;
+using Microsoft.DotNet.Box.Common;
 using Maestro.Data;
 using Maestro.Data.Models;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 using Microsoft.Extensions.Logging;
 using ProductConstructionService.DependencyFlow.WorkItems;
 using ProductConstructionService.DependencyFlow.PullRequestUpdaters;

@@ -13,7 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Maestro\Maestro.Data\Maestro.Data.csproj" />
-    <ProjectReference Include="..\..\Maestro\Maestro.Services.Common\Maestro.Services.Common.csproj" />
+    <BoxSharedReference Include="Microsoft.DotNet.Box.ServiceDefaults" />
     <ProjectReference Include="..\..\Microsoft.DotNet.Darc\DarcLib\Microsoft.DotNet.DarcLib.csproj" />
   </ItemGroup>
 

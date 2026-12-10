@@ -3,7 +3,7 @@
 
 using System;
 using System.Collections.Generic;
-using Maestro.Common;
+using Microsoft.DotNet.Box.Common;
 using Maestro.DataProviders.ConfigurationIngestion.Model;
 using Maestro.DataProviders.Exceptions;
 

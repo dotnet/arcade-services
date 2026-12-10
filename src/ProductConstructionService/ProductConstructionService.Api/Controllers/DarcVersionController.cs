@@ -3,8 +3,8 @@
 
 using System.Net;
 using System.Reflection;
-using Maestro.Common;
-using Maestro.Services.Common.Cache;
+using Microsoft.DotNet.Box.Common;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
 using Microsoft.AspNetCore.ApiVersioning;
 using Microsoft.AspNetCore.ApiVersioning.Swashbuckle;
 using Microsoft.AspNetCore.Authorization;

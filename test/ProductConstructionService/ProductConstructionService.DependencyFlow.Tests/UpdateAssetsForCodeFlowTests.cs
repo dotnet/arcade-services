@@ -23,6 +23,7 @@ namespace ProductConstructionService.DependencyFlow.Tests;
 internal class UpdateAssetsForCodeFlowTests : UpdateAssetsPullRequestUpdaterTests
 {
     [Test]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public async Task UpdateWithNoExistingState()
     {
         GivenATestChannel();
@@ -51,6 +52,7 @@ internal class UpdateAssetsForCodeFlowTests : UpdateAssetsPullRequestUpdaterTest
     }
 
     [Test]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public async Task UpdateWithNoExistingStateForcesUpdateWhenLastAppliedBuildIsOld()
     {
         GivenATestChannel();
@@ -125,6 +127,7 @@ internal class UpdateAssetsForCodeFlowTests : UpdateAssetsPullRequestUpdaterTest
     }
 
     [Test]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public async Task UpdateCodeFlowPrWithNewBuild()
     {
         GivenATestChannel();
@@ -152,6 +155,7 @@ internal class UpdateAssetsForCodeFlowTests : UpdateAssetsPullRequestUpdaterTest
     }
 
     [Test]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public async Task UpdateCodeFlowWithNoPrWithConflict()
     {
         GivenATestChannel();
@@ -232,6 +236,7 @@ internal class UpdateAssetsForCodeFlowTests : UpdateAssetsPullRequestUpdaterTest
     }
 
     [Test]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public async Task UpdateCodeFlowWithNoPrWhenRecreationFallbackLimitIsReached()
     {
         GivenATestChannel();

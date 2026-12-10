@@ -32,6 +32,7 @@ internal class CodeFlowServiceGeneratedCommitsTests : UpdateAssetsPullRequestUpd
     [TestCase(null)]
     [TestCase(CodeFlowManualInterventionReason.Conflict)]
     [TestCase(CodeFlowManualInterventionReason.RecreationFallbackLimitReached)]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public async Task ExistingPrRecomputesServiceGeneratedCommitsOnlyAfterPushingAsync(
         CodeFlowManualInterventionReason? manualInterventionReason)
     {

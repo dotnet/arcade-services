@@ -19,12 +19,13 @@ using Moq;
 using ProductConstructionService.Api.Api.v2020_02_20.Controllers;
 using ProductConstructionService.Api.v2020_02_20.Models;
 using ProductConstructionService.DependencyFlow.WorkItems;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 using Commit = ProductConstructionService.Api.v2020_02_20.Models.Commit;
 
 namespace ProductConstructionService.Api.Tests;
 
 [TestFixture]
+[Category("SqlServer")]
 public partial class BuildController20200914Tests
 {
     private const string Repository = "FAKE-REPOSITORY";

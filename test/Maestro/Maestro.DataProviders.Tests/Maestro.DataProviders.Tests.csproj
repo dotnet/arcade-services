@@ -8,7 +8,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\src\Maestro\Maestro.Common\Maestro.Common.csproj" />
+    <BoxSharedReference Include="Microsoft.DotNet.Box.Common" />
     <ProjectReference Include="..\..\..\src\Maestro\Maestro.Data\Maestro.Data.csproj" />
     <ProjectReference Include="..\..\..\src\Maestro\Maestro.DataProviders\Maestro.DataProviders.csproj" />
   </ItemGroup>
