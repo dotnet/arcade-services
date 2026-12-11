@@ -118,6 +118,17 @@
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
   </ItemGroup>
 
+  <!--
+    Shared dotnet-eng-box libraries (see eng/BoxSharedReferences.targets). Inside dotnet-eng-box they are project
+    references; these package versions apply only in the home repo and come from eng/Version.Details.props.
+  -->
+  <ItemGroup Condition="'$(UseBoxSharedProjectReferences)' != 'true'">
+    <PackageVersion Include="Microsoft.DotNet.Box.Cli.Core" Version="$(MicrosoftDotNetBoxCliCorePackageVersion)" />
+    <PackageVersion Include="Microsoft.DotNet.Box.Common" Version="$(MicrosoftDotNetBoxCommonPackageVersion)" />
+    <PackageVersion Include="Microsoft.DotNet.Box.ServiceDefaults" Version="$(MicrosoftDotNetBoxServiceDefaultsPackageVersion)" />
+    <PackageVersion Include="Microsoft.DotNet.Box.WorkItems" Version="$(MicrosoftDotNetBoxWorkItemsPackageVersion)" />
+  </ItemGroup>
+
   <!-- 11.0.0 runtime packages do not support net8.0, so keep net8.0 targets on the latest supported version -->
   <PropertyGroup>
     <Net8CompatibleRuntimePackageVersion>10.0.14</Net8CompatibleRuntimePackageVersion>

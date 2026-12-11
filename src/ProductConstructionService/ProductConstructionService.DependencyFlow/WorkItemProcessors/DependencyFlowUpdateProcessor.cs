@@ -2,7 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using ProductConstructionService.DependencyFlow.WorkItems;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 
 namespace ProductConstructionService.DependencyFlow.WorkItemProcessors;
 

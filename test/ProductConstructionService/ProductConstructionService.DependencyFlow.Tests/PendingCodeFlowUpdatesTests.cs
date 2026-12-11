@@ -57,6 +57,7 @@ internal class PendingCodeFlowUpdatesTests : PendingUpdatePullRequestUpdaterTest
     }
 
     [Test]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public async Task PendingUpdatesUpdatablePr()
     {
         GivenATestChannel();
@@ -170,6 +171,7 @@ internal class PendingCodeFlowUpdatesTests : PendingUpdatePullRequestUpdaterTest
     }
 
     [Test]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public async Task ForcedPendingUpdatesUpdatableBlockedPr()
     {
         GivenATestChannel();

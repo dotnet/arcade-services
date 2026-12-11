@@ -4,7 +4,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using AwesomeAssertions;
-using Maestro.Common;
+using Microsoft.DotNet.Box.Common;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.DotNet.DarcLib.VirtualMonoRepo;
 using Microsoft.DotNet.Internal.Testing.Utility;
@@ -17,6 +17,7 @@ namespace Microsoft.DotNet.DarcLib.Tests;
 public class RemoteTests
 {
     [Test]
+    [Platform("Win", Reason = "Expects Windows (CRLF) line endings")]
     public async Task ValidateCommitMessageTest()
     {
         var client = new Mock<IRemoteGitRepo>();

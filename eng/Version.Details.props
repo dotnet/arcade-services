@@ -24,6 +24,11 @@ This file should be imported by eng/Versions.props
     <MicrosoftDotNetInternalTestingUtilityPackageVersion>1.1.0-beta.26566.1</MicrosoftDotNetInternalTestingUtilityPackageVersion>
     <MicrosoftDotNetKustoPackageVersion>1.1.0-beta.26566.1</MicrosoftDotNetKustoPackageVersion>
     <MicrosoftDotNetServicesUtilityPackageVersion>1.1.0-beta.26566.1</MicrosoftDotNetServicesUtilityPackageVersion>
+    <!-- dotnet-eng-box dependencies -->
+    <MicrosoftDotNetBoxCliCorePackageVersion>1.0.0-box.26610.8</MicrosoftDotNetBoxCliCorePackageVersion>
+    <MicrosoftDotNetBoxCommonPackageVersion>1.0.0-box.26610.8</MicrosoftDotNetBoxCommonPackageVersion>
+    <MicrosoftDotNetBoxServiceDefaultsPackageVersion>1.0.0-box.26610.8</MicrosoftDotNetBoxServiceDefaultsPackageVersion>
+    <MicrosoftDotNetBoxWorkItemsPackageVersion>1.0.0-box.26610.8</MicrosoftDotNetBoxWorkItemsPackageVersion>
     <!-- maestro-configuration dependencies -->
     <MicrosoftDotNetMaestroConfigurationClientPackageVersion>1.1.0-beta.26519.1</MicrosoftDotNetMaestroConfigurationClientPackageVersion>
   </PropertyGroup>
@@ -48,6 +53,11 @@ This file should be imported by eng/Versions.props
     <MicrosoftDotNetInternalTestingUtilityVersion>$(MicrosoftDotNetInternalTestingUtilityPackageVersion)</MicrosoftDotNetInternalTestingUtilityVersion>
     <MicrosoftDotNetKustoVersion>$(MicrosoftDotNetKustoPackageVersion)</MicrosoftDotNetKustoVersion>
     <MicrosoftDotNetServicesUtilityVersion>$(MicrosoftDotNetServicesUtilityPackageVersion)</MicrosoftDotNetServicesUtilityVersion>
+    <!-- dotnet-eng-box dependencies -->
+    <MicrosoftDotNetBoxCliCoreVersion>$(MicrosoftDotNetBoxCliCorePackageVersion)</MicrosoftDotNetBoxCliCoreVersion>
+    <MicrosoftDotNetBoxCommonVersion>$(MicrosoftDotNetBoxCommonPackageVersion)</MicrosoftDotNetBoxCommonVersion>
+    <MicrosoftDotNetBoxServiceDefaultsVersion>$(MicrosoftDotNetBoxServiceDefaultsPackageVersion)</MicrosoftDotNetBoxServiceDefaultsVersion>
+    <MicrosoftDotNetBoxWorkItemsVersion>$(MicrosoftDotNetBoxWorkItemsPackageVersion)</MicrosoftDotNetBoxWorkItemsVersion>
     <!-- maestro-configuration dependencies -->
     <MicrosoftDotNetMaestroConfigurationClientVersion>$(MicrosoftDotNetMaestroConfigurationClientPackageVersion)</MicrosoftDotNetMaestroConfigurationClientVersion>
   </PropertyGroup>

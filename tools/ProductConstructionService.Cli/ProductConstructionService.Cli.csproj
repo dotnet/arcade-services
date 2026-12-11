@@ -18,7 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Microsoft.DotNet.Darc\DarcLib\Microsoft.DotNet.DarcLib.csproj" />
     <ProjectReference Include="..\..\src\ProductConstructionService\Microsoft.DotNet.ProductConstructionService.Client\Microsoft.DotNet.ProductConstructionService.Client.csproj" />
-    <ProjectReference Include="..\Tools.Cli.Core\Tools.Cli.Core.csproj" />
+    <BoxSharedReference Include="Microsoft.DotNet.Box.Cli.Core" />
     <ProjectReference Include="..\Tools.Cli.Common\Tools.Cli.Common.csproj" />
   </ItemGroup>
 

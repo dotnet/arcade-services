@@ -4,7 +4,7 @@
 using CommandLine;
 using Microsoft.Extensions.DependencyInjection;
 using ProductConstructionService.Cli.Operations;
-using Tools.Cli.Core;
+using Microsoft.DotNet.Box.Cli.Core;
 
 namespace ProductConstructionService.Cli.Options;
 

@@ -11,11 +11,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.Services.Common;
 using Moq;
 using NUnit.Framework;
-using Maestro.Services.Common.Cache;
-using Maestro.Services.Common.FeatureFlags;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
+using Microsoft.DotNet.Box.ServiceDefaults.FeatureFlags;
 using ProductConstructionService.DependencyFlow.Model;
 using ProductConstructionService.DependencyFlow.Tests.Mocks;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 
 namespace ProductConstructionService.DependencyFlow.Tests;
 

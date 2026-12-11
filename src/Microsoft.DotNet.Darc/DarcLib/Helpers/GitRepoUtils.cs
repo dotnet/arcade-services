@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
-using Maestro.Common;
+using Microsoft.DotNet.Box.Common;
 
 namespace Microsoft.DotNet.DarcLib.Helpers;
 public static class GitRepoUtils

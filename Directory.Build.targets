@@ -1,5 +1,7 @@
 <Project>
 
+  <Import Project="eng/BoxSharedReferences.targets" />
+
   <Import Project="Sdk.targets" Sdk="Microsoft.DotNet.Arcade.Sdk" />
 
 </Project>

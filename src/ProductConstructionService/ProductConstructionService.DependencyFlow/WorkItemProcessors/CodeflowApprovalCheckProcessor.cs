@@ -3,8 +3,8 @@
 
 using Maestro.Data;
 using Maestro.DataProviders;
-using Maestro.Services.Common.Cache;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
+using Microsoft.DotNet.Box.WorkItems;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ProductConstructionService.DependencyFlow.Model;

@@ -10,11 +10,11 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.DotNet.Internal.Credentials;
-using Maestro.Common.Telemetry;
+using Microsoft.DotNet.Box.Common.Telemetry;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.Extensions.Logging;
-using GitRepoUrlUtils = Maestro.Common.GitRepoUrlUtils;
-using GitRepoType = Maestro.Common.GitRepoType;
+using GitRepoUrlUtils = Microsoft.DotNet.Box.Common.GitRepoUrlUtils;
+using GitRepoType = Microsoft.DotNet.Box.Common.GitRepoType;
 
 #nullable enable
 namespace Microsoft.DotNet.DarcLib;

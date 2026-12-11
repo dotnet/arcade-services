@@ -2,8 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using AwesomeAssertions;
-using Maestro.Common;
-using Maestro.Common.Telemetry;
+using Microsoft.DotNet.Box.Common;
+using Microsoft.DotNet.Box.Common.Telemetry;
 using Microsoft.DotNet.DarcLib;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.DotNet.Internal.Credentials;
@@ -175,6 +175,7 @@ internal abstract class TrackingGitClientTestsBase
     }
 
     [Test]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public async Task CommitAsyncTracksTheCreatedCommit()
     {
         // Arrange
@@ -191,6 +192,7 @@ internal abstract class TrackingGitClientTestsBase
     }
 
     [Test]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public async Task CommitAmendAsyncReplacesTheAmendedCommit()
     {
         // Arrange
