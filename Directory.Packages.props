@@ -109,6 +109,10 @@
     <!-- Pinned to clear a CG alert (this package comes via Microsoft.DotNet.Kusto but didn't get updated there yet) -->
     <PackageVersion Include="Microsoft.Azure.Kusto.Data" Version="14.0.3" />
     <PackageVersion Include="Microsoft.Azure.Kusto.Ingest" Version="14.0.3" />
+    <!-- Pinned to clear CG alerts for transitive IdentityModel dependencies. -->
+    <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.25.0" />
+    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
     <!-- remove once the MaestrConfiguration.Client has been moved back to it's own repo -->
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
