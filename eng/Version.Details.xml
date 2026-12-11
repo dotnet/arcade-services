@@ -62,6 +62,22 @@
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
       <Sha>2352870d12527da52a662209736722c1ba25a18e</Sha>
     </Dependency>
+    <Dependency Name="Microsoft.DotNet.Box.Cli.Core" Version="1.0.0-box.26610.8">
+      <Uri>https://dev.azure.com/dnceng/internal/_git/dotnet-eng-box</Uri>
+      <Sha>1f75949f623fae9200cecb1e2c07658dcf18d10d</Sha>
+    </Dependency>
+    <Dependency Name="Microsoft.DotNet.Box.Common" Version="1.0.0-box.26610.8">
+      <Uri>https://dev.azure.com/dnceng/internal/_git/dotnet-eng-box</Uri>
+      <Sha>1f75949f623fae9200cecb1e2c07658dcf18d10d</Sha>
+    </Dependency>
+    <Dependency Name="Microsoft.DotNet.Box.ServiceDefaults" Version="1.0.0-box.26610.8">
+      <Uri>https://dev.azure.com/dnceng/internal/_git/dotnet-eng-box</Uri>
+      <Sha>1f75949f623fae9200cecb1e2c07658dcf18d10d</Sha>
+    </Dependency>
+    <Dependency Name="Microsoft.DotNet.Box.WorkItems" Version="1.0.0-box.26610.8">
+      <Uri>https://dev.azure.com/dnceng/internal/_git/dotnet-eng-box</Uri>
+      <Sha>1f75949f623fae9200cecb1e2c07658dcf18d10d</Sha>
+    </Dependency>
   </ProductDependencies>
   <ToolsetDependencies>
     <Dependency Name="Microsoft.DotNet.Arcade.Sdk" Version="11.0.0-beta.26569.1">
