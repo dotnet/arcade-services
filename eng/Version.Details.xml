@@ -64,13 +64,13 @@
     </Dependency>
   </ProductDependencies>
   <ToolsetDependencies>
-    <Dependency Name="Microsoft.DotNet.Arcade.Sdk" Version="10.0.0-beta.26611.9">
+    <Dependency Name="Microsoft.DotNet.Arcade.Sdk" Version="10.0.0-beta.26614.2">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>24d9b26db1959c31226bf8958137363599a66131</Sha>
+      <Sha>3d2e2ce22e71259a0dbbf8df2ec5a5ebe7fd3e6d</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.SwaggerGenerator.MSBuild" Version="10.0.0-beta.26611.9">
+    <Dependency Name="Microsoft.DotNet.SwaggerGenerator.MSBuild" Version="10.0.0-beta.26614.2">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>24d9b26db1959c31226bf8958137363599a66131</Sha>
+      <Sha>3d2e2ce22e71259a0dbbf8df2ec5a5ebe7fd3e6d</Sha>
     </Dependency>
     <Dependency Name="Microsoft.DotNet.MaestroConfiguration.Client" Version="1.1.0-beta.26519.1">
       <Uri>https://dev.azure.com/dnceng/internal/_git/maestro-configuration</Uri>
