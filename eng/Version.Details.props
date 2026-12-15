@@ -25,10 +25,10 @@ This file should be imported by eng/Versions.props
     <MicrosoftDotNetKustoPackageVersion>1.1.0-beta.26566.1</MicrosoftDotNetKustoPackageVersion>
     <MicrosoftDotNetServicesUtilityPackageVersion>1.1.0-beta.26566.1</MicrosoftDotNetServicesUtilityPackageVersion>
     <!-- dotnet-eng-box dependencies -->
-    <MicrosoftDotNetBoxCliCorePackageVersion>1.0.0-box.26610.8</MicrosoftDotNetBoxCliCorePackageVersion>
-    <MicrosoftDotNetBoxCommonPackageVersion>1.0.0-box.26610.8</MicrosoftDotNetBoxCommonPackageVersion>
-    <MicrosoftDotNetBoxServiceDefaultsPackageVersion>1.0.0-box.26610.8</MicrosoftDotNetBoxServiceDefaultsPackageVersion>
-    <MicrosoftDotNetBoxWorkItemsPackageVersion>1.0.0-box.26610.8</MicrosoftDotNetBoxWorkItemsPackageVersion>
+    <MicrosoftDotNetBoxCliCorePackageVersion>1.0.0-box.26611.3</MicrosoftDotNetBoxCliCorePackageVersion>
+    <MicrosoftDotNetBoxCommonPackageVersion>1.0.0-box.26611.3</MicrosoftDotNetBoxCommonPackageVersion>
+    <MicrosoftDotNetBoxServiceDefaultsPackageVersion>1.0.0-box.26611.3</MicrosoftDotNetBoxServiceDefaultsPackageVersion>
+    <MicrosoftDotNetBoxWorkItemsPackageVersion>1.0.0-box.26611.3</MicrosoftDotNetBoxWorkItemsPackageVersion>
     <!-- maestro-configuration dependencies -->
     <MicrosoftDotNetMaestroConfigurationClientPackageVersion>1.1.0-beta.26519.1</MicrosoftDotNetMaestroConfigurationClientPackageVersion>
   </PropertyGroup>
