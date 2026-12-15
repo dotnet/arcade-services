@@ -2,7 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using Maestro.Data.Models;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 using NUnit.Framework;
 
 namespace ProductConstructionService.DependencyFlow.Tests;
@@ -82,6 +82,34 @@ internal class PendingUpdatesTests : PendingUpdatePullRequestUpdaterTests
             ShouldHaveSubscriptionUpdateResult(SubscriptionOutcomeType.Rescheduled, res.OutcomeType);
             ThenShouldHaveInProgressPullRequestState(b1, b2.Id);
             ThenShouldHavePendingUpdateState(b2, isCodeFlow: false);
+            AndShouldNotHavePullRequestCheckReminder();
+        }
+    }
+
+    [Test]
+    public async Task DeferringNewerBuildReplacesOlderQueuedUpdate()
+    {
+        GivenATestChannel();
+        GivenASubscription(
+            new SubscriptionPolicy
+            {
+                Batchable = true,
+                UpdateFrequency = UpdateFrequency.EveryBuild
+            });
+        Build b1 = GivenANewBuild(true);
+        Build b2 = GivenANewBuild(true);
+        b2.Id = 2;
+        Build b3 = GivenANewBuild(true);
+        b3.Id = 3;
+        AfterDbUpdateActions.Add(() => SetReminder(Subscription, CreateSubscriptionUpdate(b2)));
+
+        using (WithExistingPullRequest(b1, canUpdate: false, nextBuildToProcess: b2.Id))
+        {
+            var res = await WhenProcessPendingUpdatesAsyncIsCalled(b3);
+
+            ShouldHaveSubscriptionUpdateResult(SubscriptionOutcomeType.Rescheduled, res.OutcomeType);
+            ThenShouldHaveInProgressPullRequestState(b1, b3.Id);
+            ThenShouldHavePendingUpdateState(b3, isCodeFlow: false);
             AndShouldNotHavePullRequestCheckReminder();
         }
     }

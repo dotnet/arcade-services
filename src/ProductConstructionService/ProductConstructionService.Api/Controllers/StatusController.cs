@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.ApiVersioning.Swashbuckle;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProductConstructionService.Api.Configuration;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 
 namespace ProductConstructionService.Api.Controllers;
 

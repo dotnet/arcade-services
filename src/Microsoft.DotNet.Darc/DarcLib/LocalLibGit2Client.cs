@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 using LibGit2Sharp;
 using Microsoft.DotNet.Internal.Credentials;
 using Microsoft.DotNet.Internal.AzureDevOps.Authentication;
-using Maestro.Common.Telemetry;
+using Microsoft.DotNet.Box.Common.Telemetry;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.DotNet.DarcLib.Models;
 using Microsoft.DotNet.Services.Utility;

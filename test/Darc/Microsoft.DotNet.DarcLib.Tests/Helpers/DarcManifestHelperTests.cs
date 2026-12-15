@@ -77,6 +77,7 @@ public class DarcManifestHelperTests
 
     [TestCase(true)]
     [TestCase(false)]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public void GenerateManifestWithRelativePaths(bool includeExtraAssets)
     {
         JObject testManifest;

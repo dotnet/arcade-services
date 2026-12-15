@@ -11,11 +11,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.Services.Common;
 using Moq;
 using NUnit.Framework;
-using Maestro.Services.Common.Cache;
-using Maestro.Services.Common.FeatureFlags;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
+using Microsoft.DotNet.Box.ServiceDefaults.FeatureFlags;
 using ProductConstructionService.DependencyFlow.Model;
 using ProductConstructionService.DependencyFlow.Tests.Mocks;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 
 namespace ProductConstructionService.DependencyFlow.Tests;
 
@@ -116,6 +116,11 @@ internal abstract class UpdaterTests : TestsWithServices
     protected void RemoveState<T>(Subscription subscription) where T : class
     {
         Cache.Data.Remove(typeof(T).Name + "_" + GetPullRequestUpdaterId(subscription));
+    }
+
+    protected void SetReminder<T>(Subscription subscription, T reminder) where T : WorkItem
+    {
+        Reminders.Reminders[typeof(T).Name + "_" + GetPullRequestUpdaterId(subscription)] = reminder;
     }
 
     protected void SetExpectedReminder<T>(Subscription subscription, T reminder) where T : WorkItem

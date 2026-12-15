@@ -25,12 +25,13 @@ using ProductConstructionService.Api.Api;
 using ProductConstructionService.Api.Api.v2020_02_20.Controllers;
 using ProductConstructionService.Api.Controllers;
 using ProductConstructionService.Api.v2020_02_20.Models;
-using Maestro.Services.Common.Cache;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
 using ProductConstructionService.DependencyFlow.Tests.Mocks;
 
 namespace ProductConstructionService.Api.Tests;
 
 [TestFixture]
+[Category("SqlServer")]
 public partial class DefaultChannelsController20200220Tests
 {
     [Test]

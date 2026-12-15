@@ -8,7 +8,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Maestro.Common;
+using Microsoft.DotNet.Box.Common;
 using Microsoft.Extensions.Logging;
 using Octokit;
 using Octokit.Caching;

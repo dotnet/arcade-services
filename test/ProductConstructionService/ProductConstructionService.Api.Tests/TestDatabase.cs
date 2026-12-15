@@ -24,9 +24,14 @@ public class TestDatabase : IDisposable
 
     public void Dispose()
     {
-        using var connection = new SqlConnection(BuildAssetRegistryContextFactory.GetConnectionString("master"));
-        connection.Open();
-        DropAllTestDatabases(connection).GetAwaiter().GetResult();
+        // Don't connect to SQL Server when no test used the database (e.g. when the SqlServer tests are filtered out).
+        if (_databaseName.IsValueCreated)
+        {
+            using var connection = new SqlConnection(BuildAssetRegistryContextFactory.GetConnectionString("master"));
+            connection.Open();
+            DropAllTestDatabases(connection).GetAwaiter().GetResult();
+        }
+
         GC.SuppressFinalize(this);
     }
 

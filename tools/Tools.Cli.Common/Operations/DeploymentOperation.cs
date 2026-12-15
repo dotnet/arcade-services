@@ -10,9 +10,9 @@ using Azure.ResourceManager.AppContainers.Models;
 using Azure.ResourceManager.Resources;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.Extensions.Logging;
-using Tools.Cli.Core;
+using Microsoft.DotNet.Box.Cli.Core;
 using Tools.Cli.Common.Options;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 
 namespace Tools.Cli.Common.Operations;
 

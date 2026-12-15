@@ -9,7 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using AwesomeAssertions;
-using Maestro.Common;
+using Microsoft.DotNet.Box.Common;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.DotNet.Internal.Credentials;
 using Microsoft.Extensions.Logging;

@@ -3,7 +3,7 @@
 
 using System;
 using System.Threading.Tasks;
-using Maestro.Common;
+using Microsoft.DotNet.Box.Common;
 using Microsoft.DotNet.Internal.AzureDevOps.Authentication;
 using Maestro.Data;
 using Microsoft.DotNet.DarcLib;

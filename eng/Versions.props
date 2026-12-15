@@ -10,7 +10,7 @@
     <UsingToolXliff>false</UsingToolXliff>
     <UsingToolXUnit>false</UsingToolXUnit>
 
-    <AspireVersion>17.0.0</AspireVersion>
+    <AspireVersion>17.0.1</AspireVersion>
   </PropertyGroup>
 
 </Project>

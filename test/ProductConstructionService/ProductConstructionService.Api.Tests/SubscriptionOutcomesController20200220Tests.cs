@@ -19,6 +19,7 @@ using DataModels = Maestro.Data.Models;
 namespace ProductConstructionService.Api.Tests;
 
 [TestFixture]
+[Category("SqlServer")]
 public partial class SubscriptionOutcomesController20200220Tests
 {
     private sealed record SeededOutcomes(

@@ -1,7 +1,7 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 
 namespace ProductConstructionService.DependencyFlow.Tests.Mocks;
 
@@ -23,7 +23,7 @@ internal class MockReminderManager<T>
 
     public Task SetReminderAsync(T reminder, TimeSpan dueTime, bool isCodeFlow)
     {
-        Data[_key] = reminder;
+        Data.TryAdd(_key, reminder);
         return Task.CompletedTask;
     }
 

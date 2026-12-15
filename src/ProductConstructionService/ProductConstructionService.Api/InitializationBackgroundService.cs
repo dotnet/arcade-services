@@ -1,9 +1,9 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-using Maestro.Common.Telemetry;
+using Microsoft.DotNet.Box.Common.Telemetry;
 using Microsoft.DotNet.DarcLib.VirtualMonoRepo;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 
 namespace ProductConstructionService.Api;
 

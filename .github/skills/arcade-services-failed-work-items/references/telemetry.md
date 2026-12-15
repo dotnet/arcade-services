@@ -35,7 +35,7 @@ Only interpolate validated timestamps and operation identifiers into KQL. For ID
 
 ## Correlation and interpretation
 
-- `src\Maestro\Maestro.Common\Telemetry\TelemetryRecorder.cs` records `WorkItemExecuted` with `WorkItemType`, `Attempt`, `OperationId`, and `Success` dimensions.
+- `TelemetryRecorder` in the shared `Microsoft.DotNet.Box.Common` library (`Telemetry/TelemetryRecorder.cs` under dotnet-eng-box `/shared`) records `WorkItemExecuted` with `WorkItemType`, `Attempt`, `OperationId`, and `Success` dimensions.
 - Retry exhaustion is `Success == false and Attempt == 3`. A failed earlier attempt is not an exhausted work item. Missing or unparseable `Success` values are not confirmed failures.
 - `customDimensions["OperationId"]` is the recorded work-item operation ID. `operation_Id` is ambient Application Insights correlation. Preserve their distinction and capture the mapping from events before querying exceptions or traces.
 - Look for an exact match against either identifier field when resolving a supplied ID. Correlate exceptions and traces using the mapped IDs, checking their recorded ID dimension too when present. Temporal proximity alone does not prove correlation.

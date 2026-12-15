@@ -2,6 +2,17 @@
 
   <Import Project="Sdk.props" Sdk="Microsoft.DotNet.Arcade.Sdk" />
 
+  <!--
+    Shared libraries from dotnet-eng-box (see eng/BoxSharedReferences.targets). Inside dotnet-eng-box they are built
+    from source in ../../shared/src. In this product's home repo, where dotnet-eng-box is not present, they are
+    consumed as packages. Pass /p:UseBoxSharedProjectReferences=false to force package references.
+  -->
+  <PropertyGroup>
+    <BoxRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))</BoxRepoRoot>
+    <BoxSharedSrcDir>$([MSBuild]::NormalizeDirectory('$(BoxRepoRoot)', 'shared', 'src'))</BoxSharedSrcDir>
+    <UseBoxSharedProjectReferences Condition="'$(UseBoxSharedProjectReferences)' == '' and Exists('$(BoxRepoRoot)dotnet-eng-box.slnx')">true</UseBoxSharedProjectReferences>
+  </PropertyGroup>
+
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
 

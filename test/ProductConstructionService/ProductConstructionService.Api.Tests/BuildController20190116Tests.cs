@@ -19,6 +19,7 @@ using ProductConstructionService.Api.Api.v2019_01_16.Controllers;
 namespace ProductConstructionService.Api.Tests;
 
 [TestFixture, NonParallelizable]
+[Category("SqlServer")]
 public partial class BuildController20190116Tests
 {
     [Test]

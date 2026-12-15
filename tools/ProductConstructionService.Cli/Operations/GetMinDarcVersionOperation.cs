@@ -4,7 +4,7 @@
 using Microsoft.DotNet.ProductConstructionService.Client;
 using Microsoft.DotNet.ProductConstructionService.Client.Models;
 using Microsoft.Extensions.Logging;
-using Tools.Cli.Core;
+using Microsoft.DotNet.Box.Cli.Core;
 
 namespace ProductConstructionService.Cli.Operations;
 

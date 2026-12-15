@@ -7,7 +7,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using AwesomeAssertions;
-using Maestro.Common.Telemetry;
+using Microsoft.DotNet.Box.Common.Telemetry;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.DotNet.DarcLib.Models.VirtualMonoRepo;
 using Microsoft.DotNet.DarcLib.VirtualMonoRepo;
@@ -253,6 +253,7 @@ public class RepositoryCloneManagerTests
     }
 
     [Test]
+    [Platform("Win", Reason = "Relies on Windows path semantics")]
     public async Task CommitsAreFetchedGradually()
     {
         var mapping = new SourceMapping(
@@ -299,6 +300,7 @@ public class RepositoryCloneManagerTests
     }
 
     [Test]
+    [Platform("Win", Reason = "Relies on Windows path semantics")]
     public async Task CommitIsNotFound()
     {
         var mapping = new SourceMapping(

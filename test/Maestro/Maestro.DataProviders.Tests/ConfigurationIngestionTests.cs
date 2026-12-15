@@ -16,6 +16,7 @@ using ProductConstructionService.Api.Tests;
 namespace Maestro.DataProviders.Tests;
 
 [TestFixture]
+[Category("SqlServer")]
 public class ConfigurationIngestorTests
 {
     private TestDatabase _testDatabase = null!;

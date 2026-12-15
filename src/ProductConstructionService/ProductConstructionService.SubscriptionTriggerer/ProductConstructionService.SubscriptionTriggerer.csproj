@@ -12,7 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Maestro\Maestro.DataProviders\Maestro.DataProviders.csproj" />
-    <ProjectReference Include="..\..\Maestro\Maestro.WorkItems\Maestro.WorkItems.csproj" />
+    <BoxSharedReference Include="Microsoft.DotNet.Box.WorkItems" />
     <ProjectReference Include="..\ProductConstructionService.DependencyFlow\ProductConstructionService.DependencyFlow.csproj" />
   </ItemGroup>
 

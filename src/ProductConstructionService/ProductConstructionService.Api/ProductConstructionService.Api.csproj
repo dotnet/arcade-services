@@ -31,8 +31,8 @@
     <ProjectReference Include="..\..\Maestro\Maestro.Data\Maestro.Data.csproj" />
     <ProjectReference Include="..\..\Maestro\Maestro.DataProviders\Maestro.DataProviders.csproj" />
     <ProjectReference Include="..\..\Maestro\Maestro.MergePolicies\Maestro.MergePolicies.csproj" />
-    <ProjectReference Include="..\..\Maestro\Maestro.Services.Common\Maestro.Services.Common.csproj" />
-    <ProjectReference Include="..\..\Maestro\Maestro.WorkItems\Maestro.WorkItems.csproj" />
+    <BoxSharedReference Include="Microsoft.DotNet.Box.ServiceDefaults" />
+    <BoxSharedReference Include="Microsoft.DotNet.Box.WorkItems" />
     <ProjectReference Include="..\..\Microsoft.DotNet.Darc\DarcLib\Microsoft.DotNet.DarcLib.csproj" />
     <ProjectReference Include="..\ProductConstructionService.BarViz\ProductConstructionService.BarViz.csproj" />
     <ProjectReference Include="..\ProductConstructionService.BarViz.Hosting\ProductConstructionService.BarViz.Hosting.csproj" />

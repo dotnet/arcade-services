@@ -2,8 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using AwesomeAssertions;
-using Maestro.Common;
-using Maestro.Services.Common.Cache;
+using Microsoft.DotNet.Box.Common;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using ProductConstructionService.Api.Api;

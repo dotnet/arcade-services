@@ -9,17 +9,17 @@ using CommandLine;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Tools.Cli.Core;
+using Microsoft.DotNet.Box.Cli.Core;
 using Tools.Cli.Common.Operations;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 using StackExchange.Redis;
-using Maestro.Services.Common.Cache;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
 
 namespace Tools.Cli.Common.Options;
 
 [Verb("deploy", HelpText = "Deploy PCS with the specified options")]
 [Operation<DeploymentOperation>]
-public class DeploymentOptions : Tools.Cli.Core.Options
+public class DeploymentOptions : Microsoft.DotNet.Box.Cli.Core.Options
 {
     [Option("subscriptionId", Required = true, HelpText = "Azure subscription ID")]
     public required string SubscriptionId { get; init; }

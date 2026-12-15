@@ -6,7 +6,7 @@ using ProductConstructionService.DependencyFlow.WorkItems;
 using ProductConstructionService.DependencyFlow.PullRequestUpdaters;
 using Microsoft.Extensions.Logging;
 using ProductConstructionService.DependencyFlow.Model;
-using Maestro.WorkItems;
+using Microsoft.DotNet.Box.WorkItems;
 
 namespace ProductConstructionService.DependencyFlow.WorkItemProcessors;
 

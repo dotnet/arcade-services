@@ -55,6 +55,7 @@ internal class MergePolicyEvaluationTests : PullRequestUpdaterTests
     }
 
     [Test]
+    [Platform("Win", Reason = "Uses hard-coded Windows paths")]
     public async Task TestPRUpdaterWithMergePolicyEvaluation()
     {
         GivenATestChannel();

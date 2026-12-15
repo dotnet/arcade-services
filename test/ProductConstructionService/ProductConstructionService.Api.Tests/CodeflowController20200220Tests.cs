@@ -5,7 +5,7 @@ using System.Net;
 using AwesomeAssertions;
 using Maestro.Data;
 using Maestro.MergePolicyEvaluation;
-using Maestro.Services.Common.Cache;
+using Microsoft.DotNet.Box.ServiceDefaults.Cache;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.DotNet.Internal.Testing.DependencyInjection.Abstractions;
 using Microsoft.DotNet.Internal.Testing.Utility;
@@ -23,6 +23,7 @@ using DataModels = Maestro.Data.Models;
 namespace ProductConstructionService.Api.Tests;
 
 [TestFixture, NonParallelizable]
+[Category("SqlServer")]
 public partial class CodeflowController20200220Tests
 {
     private static TestDatabase _database = null!;
