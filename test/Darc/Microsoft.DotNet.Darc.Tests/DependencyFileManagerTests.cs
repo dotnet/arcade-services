@@ -177,12 +177,32 @@ public class DependencyFileManagerTests
             "https://pkgs.dev.azure.com/dnceng/internal/_packaging/dotnet-eng/nuget/v3/index.json",
         ];
 
-        DependencyFileManager.PreferDncengFeedsLocations(locations).Should().BeEquivalentTo(
+        DependencyFileManager.PreferDncengFeedsLocations([locations]).Should().BeEquivalentTo(
         [
             "https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/dotnet-eng/nuget/v3/index.json",
             "https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-tools/nuget/v3/index.json",
             "https://pkgs.dev.azure.com/dnceng/internal/_packaging/dotnet-eng/nuget/v3/index.json",
         ]);
+    }
+
+    [Test]
+    public void FlattenLocationsKeepsDncengLocationWhenMirrorIsMissingForSomeAssets()
+    {
+        var dependencyFileManager = new DependencyFileManager((IGitRepo)null, new VersionDetailsParser(), null, NullLogger.Instance);
+
+        const string dncengFeed = "https://pkgs.dev.azure.com/dnceng/public/_packaging/darc-pub-dotnet-runtime-5a18de8a/nuget/v3/index.json";
+        const string dncengFeedsFeed = "https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/darc-pub-dotnet-runtime-5a18de8a/nuget/v3/index.json";
+        var assetLocations = new Dictionary<string, HashSet<string>>
+        {
+            ["Asset.A"] = [dncengFeed, dncengFeedsFeed],
+            // The mirror location was not recorded for this asset, so dnceng is its only source
+            ["Asset.B"] = [dncengFeed],
+        };
+
+        var result = dependencyFileManager.FlattenLocationsAndSplitIntoGroups(assetLocations);
+
+        result.Keys.Should().BeEquivalentTo(["dotnet-runtime"]);
+        result["dotnet-runtime"].Should().BeEquivalentTo([dncengFeed]);
     }
 
     [TestCase("SimpleDuplicated.props", true)]

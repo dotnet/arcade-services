@@ -1742,36 +1742,47 @@ public class DependencyFileManager : IDependencyFileManager
 
     /// <summary>
     ///  Assets published to the dnceng public feeds are also published to a same-named feed in the dnceng-feeds
-    ///  organization, and both locations are recorded in BAR. When both are present, keep only the dnceng-feeds
-    ///  location so that a single source per feed is added to NuGet.config.
+    ///  organization, and both locations are recorded in BAR. The two same-named feeds get the same NuGet.config
+    ///  key, so only one of them can be added. Across all assets, the dnceng-feeds location of a feed is kept
+    ///  when every asset in that feed has it; otherwise the dnceng location is kept when every asset in that
+    ///  feed has it, so no asset loses its only recorded source.
     /// </summary>
-    /// <param name="locations">Locations of a single asset</param>
-    /// <returns>Locations with dnceng locations removed when a dnceng-feeds equivalent exists</returns>
-    public static HashSet<string> PreferDncengFeedsLocations(HashSet<string> locations)
+    /// <param name="assetLocations">Locations of each asset</param>
+    /// <returns>Union of the asset locations with a single organization's location kept per mirrored feed</returns>
+    public static HashSet<string> PreferDncengFeedsLocations(IEnumerable<HashSet<string>> assetLocations)
     {
-        if (locations == null || locations.Count < 2)
-        {
-            return locations;
-        }
+        List<HashSet<string>> assets = assetLocations?.Where(l => l != null).ToList() ?? [];
+        HashSet<string> result = assets.SelectMany(l => l).ToHashSet();
 
-        HashSet<string> dncengFeedsFeedNames = locations
-            .Select(l => FeedConstants.DncengFeedsFeedPattern.Match(l))
-            .Where(m => m.Success)
-            .Select(m => m.Groups["feed"].Value)
+        HashSet<string> mirroredFeedNames = result
+            .Select(l => GetFeedName(FeedConstants.DncengFeedsFeedPattern, l))
+            .Where(f => f != null)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        if (dncengFeedsFeedNames.Count == 0)
+        foreach (string feedName in mirroredFeedNames)
         {
-            return locations;
+            bool IsDncengLocation(string l) =>
+                string.Equals(GetFeedName(FeedConstants.DncengFeedPattern, l), feedName, StringComparison.OrdinalIgnoreCase);
+            bool IsDncengFeedsLocation(string l) =>
+                string.Equals(GetFeedName(FeedConstants.DncengFeedsFeedPattern, l), feedName, StringComparison.OrdinalIgnoreCase);
+
+            List<HashSet<string>> assetsInFeed = assets
+                .Where(a => a.Any(l => IsDncengLocation(l) || IsDncengFeedsLocation(l)))
+                .ToList();
+
+            bool keepDnceng = !assetsInFeed.All(a => a.Any(IsDncengFeedsLocation))
+                && assetsInFeed.All(a => a.Any(IsDncengLocation));
+
+            result.RemoveWhere(keepDnceng ? IsDncengFeedsLocation : IsDncengLocation);
         }
 
-        return locations
-            .Where(l =>
-            {
-                Match match = FeedConstants.DncengFeedPattern.Match(l);
-                return !match.Success || !dncengFeedsFeedNames.Contains(match.Groups["feed"].Value);
-            })
-            .ToHashSet();
+        return result;
+    }
+
+    private static string GetFeedName(Regex feedPattern, string location)
+    {
+        Match match = feedPattern.Match(location);
+        return match.Success ? match.Groups["feed"].Value : null;
     }
 
     /// <summary>
@@ -1782,15 +1793,8 @@ public class DependencyFileManager : IDependencyFileManager
     /// <returns>Dictionary with key = repo name for logging, value = hashset of feeds</returns>
     public Dictionary<string, HashSet<string>> FlattenLocationsAndSplitIntoGroups(Dictionary<string, HashSet<string>> assetLocationMap)
     {
-        HashSet<string> allManagedFeeds = [];
-        foreach (var asset in assetLocationMap.Keys)
-        {
-            HashSet<string> locations = PreferDncengFeedsLocations(assetLocationMap[asset]);
-            if (IsOnlyPresentInMaestroManagedFeed(locations))
-            {
-                allManagedFeeds.UnionWith(locations);
-            }
-        }
+        HashSet<string> allManagedFeeds = PreferDncengFeedsLocations(
+            assetLocationMap.Values.Where(IsOnlyPresentInMaestroManagedFeed));
 
         var unableToResolveName = "unknown";
         Dictionary<string, HashSet<string>> result = [];
