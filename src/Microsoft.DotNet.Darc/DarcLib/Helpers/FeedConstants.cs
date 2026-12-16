@@ -23,8 +23,24 @@ public class FeedConstants
         new(@"https://(?<organization>\w+).pkgs.visualstudio.com/((public|internal)/){0,1}_packaging/" + MaestroManagedFeedNamePattern + @"/nuget/v\d+/index.json", RegexOptions.Compiled),
         // Matches package feeds like
         // https://pkgs.dev.azure.com/dnceng/public/_packaging/darc-pub-dotnet-wpf-8182abc8/nuget/v3/index.json
-        new(@"https://pkgs.dev.azure.com/(?<organization>\w+)/((public|internal)/){0,1}_packaging/" + MaestroManagedFeedNamePattern + @"/nuget/v\d+/index.json", RegexOptions.Compiled)
+        // https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/darc-pub-dotnet-wpf-8182abc8/nuget/v3/index.json
+        new(@"https://pkgs.dev.azure.com/(?<organization>[\w-]+)/((public|internal)/){0,1}_packaging/" + MaestroManagedFeedNamePattern + @"/nuget/v\d+/index.json", RegexOptions.Compiled)
     ];
+
+    // Matches feeds in the dnceng organization (outside of its internal project), capturing the feed name, like
+    // https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-eng/nuget/v3/index.json
+    // https://pkgs.dev.azure.com/dnceng/_packaging/dotnet-eng/nuget/v3/index.json
+    // https://dnceng.pkgs.visualstudio.com/public/_packaging/dotnet-eng/nuget/v3/index.json
+    // https://dnceng.pkgs.visualstudio.com/_packaging/dotnet-eng/nuget/v3/index.json
+    public static readonly Regex DncengFeedPattern = new(
+        @"^https://(pkgs\.dev\.azure\.com/dnceng|dnceng\.pkgs\.visualstudio\.com)/(public/)?_packaging/(?<feed>[^/]+)/nuget/v\d+/index\.json$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    // Matches feeds in the dnceng-feeds organization, which hosts a same-named copy of the dnceng public feeds, like
+    // https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/dotnet-eng/nuget/v3/index.json
+    public static readonly Regex DncengFeedsFeedPattern = new(
+        @"^https://pkgs\.dev\.azure\.com/dnceng-feeds/public/_packaging/(?<feed>[^/]+)/nuget/v\d+/index\.json$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     // Matches package feeds like
     // https://dotnet-feed-internal.azurewebsites.net/container/dotnet-core-internal/sig/dsdfasdfasdf234234s/se/2020-02-02/darc-int-dotnet-arcade-services-babababababe-08/index.json

@@ -1741,6 +1741,40 @@ public class DependencyFileManager : IDependencyFileManager
     }
 
     /// <summary>
+    ///  Assets published to the dnceng public feeds are also published to a same-named feed in the dnceng-feeds
+    ///  organization, and both locations are recorded in BAR. When both are present, keep only the dnceng-feeds
+    ///  location so that a single source per feed is added to NuGet.config.
+    /// </summary>
+    /// <param name="locations">Locations of a single asset</param>
+    /// <returns>Locations with dnceng locations removed when a dnceng-feeds equivalent exists</returns>
+    public static HashSet<string> PreferDncengFeedsLocations(HashSet<string> locations)
+    {
+        if (locations == null || locations.Count < 2)
+        {
+            return locations;
+        }
+
+        HashSet<string> dncengFeedsFeedNames = locations
+            .Select(l => FeedConstants.DncengFeedsFeedPattern.Match(l))
+            .Where(m => m.Success)
+            .Select(m => m.Groups["feed"].Value)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (dncengFeedsFeedNames.Count == 0)
+        {
+            return locations;
+        }
+
+        return locations
+            .Where(l =>
+            {
+                Match match = FeedConstants.DncengFeedPattern.Match(l);
+                return !match.Success || !dncengFeedsFeedNames.Contains(match.Groups["feed"].Value);
+            })
+            .ToHashSet();
+    }
+
+    /// <summary>
     ///  Infer repo names from feeds using regex.
     ///  If any feed name resolution fails, we'll just put it into an "unknown" bucket.
     /// </summary>
@@ -1751,9 +1785,10 @@ public class DependencyFileManager : IDependencyFileManager
         HashSet<string> allManagedFeeds = [];
         foreach (var asset in assetLocationMap.Keys)
         {
-            if (IsOnlyPresentInMaestroManagedFeed(assetLocationMap[asset]))
+            HashSet<string> locations = PreferDncengFeedsLocations(assetLocationMap[asset]);
+            if (IsOnlyPresentInMaestroManagedFeed(locations))
             {
-                allManagedFeeds.UnionWith(assetLocationMap[asset]);
+                allManagedFeeds.UnionWith(locations);
             }
         }
 

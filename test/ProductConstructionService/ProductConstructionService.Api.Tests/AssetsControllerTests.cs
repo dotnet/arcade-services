@@ -19,6 +19,8 @@ public class AssetsControllerTests
     [TestCase("https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet/nuget/v3/index.json")]
     [TestCase("https://pkgs.dev.azure.com/dnceng/_packaging/dotnet/nuget/v3/index.json")]
     [TestCase("https://dnceng.pkgs.visualstudio.com/public/_packaging/dotnet/nuget/v3/index.json")]
+    [TestCase("https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/dotnet/nuget/v3/index.json")]
+    [TestCase("https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/darc-pub-dotnet-arcade-b0437974/nuget/v3/index.json")]
     [TestCase("https://api.nuget.org/v3/index.json")]
     [TestCase("https://www.nuget.org/api/v2")]
     [TestCase("https://nuget.org/api/v2")]
@@ -52,6 +54,7 @@ public class AssetsControllerTests
     }
 
     [TestCase("https://pkgs.dev.azure.com/dnceng-other/public/_packaging/feed/nuget/v3/index.json")]
+    [TestCase("https://pkgs.dev.azure.com/dnceng-feeds-other/public/_packaging/feed/nuget/v3/index.json")]
     [TestCase("https://pkgs.dev.azure.com/other/public/_packaging/feed/nuget/v3/index.json")]
     [TestCase("https://other.pkgs.visualstudio.com/public/_packaging/feed/nuget/v3/index.json")]
     [TestCase("https://api.nuget.org.example.com/v3/index.json")]

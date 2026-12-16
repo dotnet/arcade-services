@@ -64,6 +64,9 @@ public class DependencyFileManagerTests
     [TestCase("ExistingFeedsHaveCommentsOutOfAlphabeticOrder", new string[] {
         "https://pkgs.dev.azure.com/dnceng/public/_packaging/darc-pub-dotnet-standard-a5b5f2e1/nuget/v3/index.json",
         "https://pkgs.dev.azure.com/dnceng/public/_packaging/darc-pub-dotnet-corefx-4ac4c036/nuget/v3/index.json" })]
+    [TestCase("PreferDncengFeedsLocations", new string[] { // Asset published to both dnceng and dnceng-feeds
+        "https://pkgs.dev.azure.com/dnceng/public/_packaging/darc-pub-dotnet-standard-a5b5f2e1/nuget/v3/index.json",
+        "https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/darc-pub-dotnet-standard-a5b5f2e1/nuget/v3/index.json" })]
     public async Task UpdatePackageSourcesTests(string testName, string[] managedFeeds)
     {
         var dependencyFileManager = new DependencyFileManager((IGitRepo)null, new VersionDetailsParser(), null, NullLogger.Instance);
@@ -112,6 +115,74 @@ public class DependencyFileManagerTests
         XmlDocument doubleUpdatedConfigFile = dependencyFileManager.UpdatePackageSources(updatedConfigFile, managedFeedsForTest);
         var doubleUpdatedfile = new GitFile(null, doubleUpdatedConfigFile);
         doubleUpdatedfile.Content.Should().Be(expectedOutputText, "Repeated invocation of UpdatePackageSources() caused incremental changes to nuget.config");
+    }
+
+    [Test]
+    public void FlattenLocationsPrefersDncengFeedsLocations()
+    {
+        var dependencyFileManager = new DependencyFileManager((IGitRepo)null, new VersionDetailsParser(), null, NullLogger.Instance);
+
+        var assetLocations = new Dictionary<string, HashSet<string>>
+        {
+            // dnceng-feeds is preferred regardless of which dnceng URL form was recorded
+            ["Asset.A"] =
+            [
+                "https://pkgs.dev.azure.com/dnceng/public/_packaging/darc-pub-dotnet-runtime-5a18de8a/nuget/v3/index.json",
+                "https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/darc-pub-dotnet-runtime-5a18de8a/nuget/v3/index.json",
+            ],
+            ["Asset.B"] =
+            [
+                "https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/darc-pub-dotnet-runtime-5a18de8a/nuget/v3/index.json",
+                "https://dnceng.pkgs.visualstudio.com/public/_packaging/darc-pub-dotnet-runtime-5a18de8a/nuget/v3/index.json",
+            ],
+            // Only present in dnceng-feeds
+            ["Asset.C"] =
+            [
+                "https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/darc-pub-dotnet-wpf-8182abc8/nuget/v3/index.json",
+            ],
+            // Only present in dnceng (no mirror)
+            ["Asset.D"] =
+            [
+                "https://pkgs.dev.azure.com/dnceng/public/_packaging/darc-pub-dotnet-arcade-b0437974/nuget/v3/index.json",
+            ],
+            // Internal feeds are not mirrored and are left alone
+            ["Asset.E"] =
+            [
+                "https://pkgs.dev.azure.com/dnceng/internal/_packaging/darc-int-dotnet-aspnetcore-10cdf3ba/nuget/v3/index.json",
+            ],
+        };
+
+        var result = dependencyFileManager.FlattenLocationsAndSplitIntoGroups(assetLocations);
+
+        result.Keys.Should().BeEquivalentTo(["dotnet-runtime", "dotnet-wpf", "dotnet-arcade", "dotnet-aspnetcore"]);
+        result["dotnet-runtime"].Should().BeEquivalentTo(
+            ["https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/darc-pub-dotnet-runtime-5a18de8a/nuget/v3/index.json"]);
+        result["dotnet-wpf"].Should().BeEquivalentTo(
+            ["https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/darc-pub-dotnet-wpf-8182abc8/nuget/v3/index.json"]);
+        result["dotnet-arcade"].Should().BeEquivalentTo(
+            ["https://pkgs.dev.azure.com/dnceng/public/_packaging/darc-pub-dotnet-arcade-b0437974/nuget/v3/index.json"]);
+        result["dotnet-aspnetcore"].Should().BeEquivalentTo(
+            ["https://pkgs.dev.azure.com/dnceng/internal/_packaging/darc-int-dotnet-aspnetcore-10cdf3ba/nuget/v3/index.json"]);
+    }
+
+    [Test]
+    public void PreferDncengFeedsLocationsOnlyRemovesMatchingFeeds()
+    {
+        HashSet<string> locations =
+        [
+            "https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-eng/nuget/v3/index.json",
+            "https://dnceng.pkgs.visualstudio.com/_packaging/dotnet-eng/nuget/v3/index.json",
+            "https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/dotnet-eng/nuget/v3/index.json",
+            "https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-tools/nuget/v3/index.json",
+            "https://pkgs.dev.azure.com/dnceng/internal/_packaging/dotnet-eng/nuget/v3/index.json",
+        ];
+
+        DependencyFileManager.PreferDncengFeedsLocations(locations).Should().BeEquivalentTo(
+        [
+            "https://pkgs.dev.azure.com/dnceng-feeds/public/_packaging/dotnet-eng/nuget/v3/index.json",
+            "https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-tools/nuget/v3/index.json",
+            "https://pkgs.dev.azure.com/dnceng/internal/_packaging/dotnet-eng/nuget/v3/index.json",
+        ]);
     }
 
     [TestCase("SimpleDuplicated.props", true)]
