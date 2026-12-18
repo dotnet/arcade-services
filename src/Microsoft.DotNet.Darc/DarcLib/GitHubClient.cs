@@ -134,7 +134,7 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
             IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
                 () => GetClientAllowingAnonymous(owner, repo).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
                 ex => _logger.LogWarning(ex, "Failed to get file {filePath} from {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
-                ex => ex is ApiException { StatusCode: >= HttpStatusCode.InternalServerError } or HttpRequestException);
+                IsTransientFileReadFailure);
 
             _logger.LogDebug(
                 $"Getting the contents of file '{filePath}' from repo '{owner}/{repo}' in branch '{branch}' succeeded!");
@@ -145,7 +145,17 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
         {
             throw new DependencyFileNotFoundException(filePath, $"{owner}/{repo}", branch, e);
         }
+        catch (AuthorizationException e)
+        {
+            throw new DarcAuthenticationFailureException($"Failure to authenticate: {e.Message}", e);
+        }
     }
+
+    private bool IsTransientFileReadFailure(Exception ex) =>
+        AllowRetries
+        && ex is HttpRequestException
+            or TaskCanceledException
+            or ApiException { StatusCode: >= HttpStatusCode.InternalServerError or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests };
 
     /// <summary>
     /// Create a new branch in a repository
@@ -884,13 +894,18 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
             IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
                 () => GetClientAllowingAnonymous(owner, repo).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
                 ex => _logger.LogWarning(ex, "Failed to check file {filePath} in {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
-                ex => ex is ApiException { StatusCode: >= HttpStatusCode.InternalServerError } or HttpRequestException);
+                IsTransientFileReadFailure);
 
-            return contents[0].Sha;
+            // GitHub lists a directory's children instead of failing, so only accept the requested file itself.
+            return contents is [var file] && file.Path == filePath.Trim('/') ? file.Sha : null;
         }
         catch (NotFoundException)
         {
             return null;
+        }
+        catch (AuthorizationException e)
+        {
+            throw new DarcAuthenticationFailureException($"Failure to authenticate: {e.Message}", e);
         }
     }
 
