@@ -130,30 +130,21 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
 
         try
         {
-            RepositoryContent file = await GetRepositoryFileAsync(owner, repo, filePath, branch);
+            // Octokit keeps authorization when GitHub redirects requests for renamed repositories.
+            IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
+                () => GetClient(owner, repo).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
+                ex => _logger.LogWarning(ex, "Failed to get file {filePath} from {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
+                ex => ex is ApiException { StatusCode: >= HttpStatusCode.InternalServerError } or HttpRequestException);
 
             _logger.LogDebug(
                 $"Getting the contents of file '{filePath}' from repo '{owner}/{repo}' in branch '{branch}' succeeded!");
 
-            return this.GetDecodedContent(file.EncodedContent);
+            return this.GetDecodedContent(contents[0].EncodedContent);
         }
         catch (NotFoundException e)
         {
             throw new DependencyFileNotFoundException(filePath, $"{owner}/{repo}", branch, e);
         }
-    }
-
-    /// <summary>
-    /// Reads a file through Octokit, which keeps authorization when GitHub redirects requests for renamed repositories.
-    /// </summary>
-    private async Task<RepositoryContent> GetRepositoryFileAsync(string owner, string repo, string filePath, string branch)
-    {
-        IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
-            () => GetClient(owner, repo).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
-            ex => _logger.LogWarning(ex, "Failed to get file {filePath} from {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
-            ex => ex is ApiException { StatusCode: >= HttpStatusCode.InternalServerError } or HttpRequestException);
-
-        return contents[0];
     }
 
     /// <summary>
@@ -890,8 +881,12 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
 
         try
         {
-            RepositoryContent file = await GetRepositoryFileAsync(owner, repo, filePath, branch);
-            return file.Sha;
+            IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
+                () => GetClient(owner, repo).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
+                ex => _logger.LogWarning(ex, "Failed to check file {filePath} in {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
+                ex => ex is ApiException { StatusCode: >= HttpStatusCode.InternalServerError } or HttpRequestException);
+
+            return contents[0].Sha;
         }
         catch (NotFoundException)
         {
