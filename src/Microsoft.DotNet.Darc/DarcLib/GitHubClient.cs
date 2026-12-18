@@ -149,9 +149,7 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
     private async Task<RepositoryContent> GetRepositoryFileAsync(string owner, string repo, string filePath, string branch)
     {
         IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
-            () => string.IsNullOrEmpty(branch)
-                ? GetClient(owner, repo).Repository.Content.GetAllContents(owner, repo, filePath)
-                : GetClient(owner, repo).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
+            () => GetClient(owner, repo).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
             ex => _logger.LogWarning(ex, "Failed to get file {filePath} from {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
             ex => ex is ApiException { StatusCode: >= HttpStatusCode.InternalServerError } or HttpRequestException);
 
