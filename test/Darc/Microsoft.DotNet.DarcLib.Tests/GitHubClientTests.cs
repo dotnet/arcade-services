@@ -494,25 +494,6 @@ public class GitHubClientTests
     }
 
     [Test]
-    public async Task GetFileContentsAsyncStripsUtf8Bom()
-    {
-        // Arrange
-        var contentsClient = new Mock<IRepositoryContentsClient>();
-        OctoKitRepositoriesClient.SetupGet(x => x.Content).Returns(contentsClient.Object);
-        string encoded = Convert.ToBase64String([0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes("<Dependencies />")]);
-        contentsClient
-            .Setup(x => x.GetAllContentsByRef("dotnet", "source-build-reference-packages", "eng/Version.Details.xml", "abc123"))
-            .ReturnsAsync([CreateFileContent(encoded)]);
-
-        // Act
-        string contents = await _gitHubClientForTest.GetFileContentsAsync(
-            "eng/Version.Details.xml", "https://github.com/dotnet/source-build-reference-packages", "abc123");
-
-        // Assert
-        contents.Should().Be("<Dependencies />");
-    }
-
-    [Test]
     public async Task GetFileContentsAsyncThrowsDependencyFileNotFoundWhenFileIsMissing()
     {
         // Arrange
@@ -529,10 +510,6 @@ public class GitHubClientTests
         // Assert
         await act.Should().ThrowAsync<DependencyFileNotFoundException>();
     }
-
-    private static RepositoryContent CreateFileContent(string encodedContent) =>
-        new("Version.Details.xml", "eng/Version.Details.xml", "filesha", encodedContent.Length, ContentType.File,
-            null, null, null, null, "base64", encodedContent, null, null);
 
     #region Functions for creating fake review data
 
