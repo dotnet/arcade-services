@@ -51,6 +51,7 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
     private readonly JsonSerializerSettings _serializerSettings;
     private readonly string _userAgent = $"DarcLib-{DarcLibVersion}";
     private IGitHubClient? _lazyClient = null;
+    private IGitHubClient? _lazyAnonymousClient = null;
     private readonly Dictionary<(string, string, string?), string> _gitRefCommitCache;
 
     static GitHubClient()
@@ -128,31 +129,33 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
         _logger.LogDebug(
             $"Getting the contents of file '{filePath}' from repo '{owner}/{repo}' in branch '{branch}'...");
 
-        JObject responseContent;
         try
         {
-            using (HttpResponseMessage response = await ExecuteRemoteGitCommandAsync(
-                       HttpMethod.Get,
-                       $"https://github.com/{owner}/{repo}",
-                       $"repos/{owner}/{repo}/contents/{filePath}?ref={branch}",
-                       _logger,
-                       logFailure: false))
-            {
-                responseContent = JObject.Parse(await response.Content.ReadAsStringAsync());
-            }
-
-            var content = responseContent["content"]!.ToString();
+            IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
+                () => GetClient(owner, repo, allowAnonymous: true).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
+                ex => _logger.LogWarning(ex, "Failed to get file {filePath} from {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
+                IsTransientFileReadFailure);
 
             _logger.LogDebug(
                 $"Getting the contents of file '{filePath}' from repo '{owner}/{repo}' in branch '{branch}' succeeded!");
 
-            return this.GetDecodedContent(content);
+            return this.GetDecodedContent(contents[0].EncodedContent);
         }
-        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound)
+        catch (NotFoundException e)
         {
             throw new DependencyFileNotFoundException(filePath, $"{owner}/{repo}", branch, e);
         }
+        catch (AuthorizationException e)
+        {
+            throw new DarcAuthenticationFailureException($"Failure to authenticate: {e.Message}", e);
+        }
     }
+
+    private bool IsTransientFileReadFailure(Exception ex) =>
+        AllowRetries
+        && ex is HttpRequestException
+            or TaskCanceledException
+            or ApiException { StatusCode: >= HttpStatusCode.InternalServerError or HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests };
 
     /// <summary>
     /// Create a new branch in a repository
@@ -884,29 +887,25 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
     /// <returns>Sha of file or null if the file does not exist.</returns>
     public async Task<string?> CheckIfFileExistsAsync(string repoUri, string filePath, string branch)
     {
-        string commit;
         (string owner, string repo) = ParseRepoUri(repoUri);
-        HttpResponseMessage response;
 
         try
         {
-            JObject content;
-            using (response = await ExecuteRemoteGitCommandAsync(
-                       HttpMethod.Get,
-                       $"https://github.com/{owner}/{repo}",
-                       $"repos/{owner}/{repo}/contents/{filePath}?ref={branch}",
-                       _logger,
-                       logFailure: false))
-            {
-                content = JObject.Parse(await response.Content.ReadAsStringAsync());
-            }
-            commit = content["sha"]!.ToString();
+            IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
+                () => GetClient(owner, repo, allowAnonymous: true).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
+                ex => _logger.LogWarning(ex, "Failed to check file {filePath} in {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
+                IsTransientFileReadFailure);
 
-            return commit;
+            // GitHub lists a directory's children instead of failing, so only accept the requested file itself.
+            return contents is [var file] && file.Path == filePath.Trim('/') ? file.Sha : null;
         }
-        catch (HttpRequestException exc) when (exc.StatusCode == HttpStatusCode.NotFound)
+        catch (NotFoundException)
         {
             return null;
+        }
+        catch (AuthorizationException e)
+        {
+            throw new DarcAuthenticationFailureException($"Failure to authenticate: {e.Message}", e);
         }
     }
 
@@ -1120,16 +1119,37 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
         return _lazyClient;
     }
 
-    public virtual IGitHubClient GetClient(string owner, string repo)
+    public virtual IGitHubClient GetClient(string owner, string repo) => GetClient(owner, repo, allowAnonymous: false);
+
+    public virtual IGitHubClient GetClient(string owner, string repo, bool allowAnonymous)
     {
-        _lazyClient ??= CreateGitHubClient($"https://github.com/{owner}/{repo}");
-        return _lazyClient;
+        if (_lazyClient != null)
+        {
+            return _lazyClient;
+        }
+
+        if (allowAnonymous && _lazyAnonymousClient != null)
+        {
+            return _lazyAnonymousClient;
+        }
+
+        Octokit.GitHubClient client = CreateGitHubClient($"https://github.com/{owner}/{repo}", allowAnonymous);
+        if (client.Credentials.AuthenticationType == AuthenticationType.Anonymous)
+        {
+            _lazyAnonymousClient = client;
+        }
+        else
+        {
+            _lazyClient = client;
+        }
+
+        return client;
     }
 
-    private Octokit.GitHubClient CreateGitHubClient(string repoUri)
+    private Octokit.GitHubClient CreateGitHubClient(string repoUri, bool allowAnonymous = false)
     {
         var token = _tokenProvider.GetTokenForRepository(repoUri);
-        if (string.IsNullOrEmpty(token))
+        if (string.IsNullOrEmpty(token) && !allowAnonymous)
         {
             throw new DarcException(
                 "GitHub personal access token is required for this operation. " +
@@ -1142,10 +1162,13 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
                 new HttpClientAdapter(HttpMessageHandlerFactory.CreateDefault),
                 new GitHubResponseCache(_responseCache, _logger)));
 
-        return new Octokit.GitHubClient(connection)
+        var client = new Octokit.GitHubClient(connection);
+        if (!string.IsNullOrEmpty(token))
         {
-            Credentials = new Credentials(token)
-        };
+            client.Credentials = new Credentials(token);
+        }
+
+        return client;
     }
 
     private async Task<TreeResponse> GetRecursiveTreeAsync(string owner, string repo, string treeSha)
