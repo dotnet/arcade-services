@@ -2,65 +2,65 @@
 <Dependencies>
   <Source Uri="https://dev.azure.com/dnceng/internal/_git/dotnet-eng-box" Mapping="arcade-services" Sha="6fe45d901c19671f4ea53acfb9914e51a770ab26" />
   <ProductDependencies>
-    <Dependency Name="Microsoft.DotNet.Internal.Logging" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DotNet.Internal.Logging" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.AspNetCore.ApiPagination" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.AspNetCore.ApiPagination" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.AspNetCore.ApiVersioning" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.AspNetCore.ApiVersioning" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.AspNetCore.ApiVersioning.Swashbuckle" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.AspNetCore.ApiVersioning.Swashbuckle" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DncEng.Configuration.Extensions" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DncEng.Configuration.Extensions" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.GitHub.Authentication" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DotNet.GitHub.Authentication" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Internal.DependencyInjection.Testing" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DotNet.Internal.DependencyInjection.Testing" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Internal.DependencyInjection" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DotNet.Internal.DependencyInjection" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Internal.Testing.DependencyInjection.Abstractions" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DotNet.Internal.Testing.DependencyInjection.Abstractions" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Internal.Testing.DependencyInjectionCodeGen" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DotNet.Internal.Testing.DependencyInjectionCodeGen" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Internal.Testing.Utility" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DotNet.Internal.Testing.Utility" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Kusto" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DotNet.Kusto" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Services.Utility" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DotNet.Services.Utility" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Internal.AzureDevOps.Authentication" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DotNet.Internal.AzureDevOps.Authentication" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Internal.Credentials" Version="1.1.0-beta.26615.1">
+    <Dependency Name="Microsoft.DotNet.Internal.Credentials" Version="1.1.0-beta.26618.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
-      <Sha>5ef91fc9df8ad9e1a940d39eea8bd6c7590e3c96</Sha>
+      <Sha>1a58484fdb0e7ea962b3e40cab7446f2c0c1a911</Sha>
     </Dependency>
   </ProductDependencies>
   <ToolsetDependencies>
