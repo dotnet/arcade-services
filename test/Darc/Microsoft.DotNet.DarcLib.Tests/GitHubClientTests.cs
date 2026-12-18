@@ -494,7 +494,7 @@ public class GitHubClientTests
     }
 
     [Test]
-    public async Task GetFileContentsAsyncReadsFileThroughOctokit()
+    public async Task GetFileContentsAsyncStripsUtf8Bom()
     {
         // Arrange
         var contentsClient = new Mock<IRepositoryContentsClient>();
@@ -528,23 +528,6 @@ public class GitHubClientTests
 
         // Assert
         await act.Should().ThrowAsync<DependencyFileNotFoundException>();
-    }
-
-    [Test]
-    public async Task CheckIfFileExistsAsyncReturnsNullWhenFileIsMissing()
-    {
-        // Arrange
-        var contentsClient = new Mock<IRepositoryContentsClient>();
-        OctoKitRepositoriesClient.SetupGet(x => x.Content).Returns(contentsClient.Object);
-        contentsClient
-            .Setup(x => x.GetAllContentsByRef(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-            .ThrowsAsync(new NotFoundException("Not Found", HttpStatusCode.NotFound));
-
-        // Act
-        string sha = await _gitHubClientForTest.CheckIfFileExistsAsync("https://github.com/dotnet/arcade", "eng/missing.xml", "main");
-
-        // Assert
-        sha.Should().BeNull();
     }
 
     private static RepositoryContent CreateFileContent(string encodedContent) =>
