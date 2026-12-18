@@ -130,7 +130,6 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
 
         try
         {
-            // Octokit keeps authorization when GitHub redirects requests for renamed repositories.
             IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
                 () => GetClient(owner, repo).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
                 ex => _logger.LogWarning(ex, "Failed to get file {filePath} from {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
