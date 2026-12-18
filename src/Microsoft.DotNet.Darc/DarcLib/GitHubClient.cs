@@ -128,30 +128,34 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
         _logger.LogDebug(
             $"Getting the contents of file '{filePath}' from repo '{owner}/{repo}' in branch '{branch}'...");
 
-        JObject responseContent;
         try
         {
-            using (HttpResponseMessage response = await ExecuteRemoteGitCommandAsync(
-                       HttpMethod.Get,
-                       $"https://github.com/{owner}/{repo}",
-                       $"repos/{owner}/{repo}/contents/{filePath}?ref={branch}",
-                       _logger,
-                       logFailure: false))
-            {
-                responseContent = JObject.Parse(await response.Content.ReadAsStringAsync());
-            }
-
-            var content = responseContent["content"]!.ToString();
+            RepositoryContent file = await GetRepositoryFileAsync(owner, repo, filePath, branch);
 
             _logger.LogDebug(
                 $"Getting the contents of file '{filePath}' from repo '{owner}/{repo}' in branch '{branch}' succeeded!");
 
-            return this.GetDecodedContent(content);
+            return this.GetDecodedContent(file.EncodedContent);
         }
-        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound)
+        catch (NotFoundException e)
         {
             throw new DependencyFileNotFoundException(filePath, $"{owner}/{repo}", branch, e);
         }
+    }
+
+    /// <summary>
+    /// Reads a file through Octokit, which keeps authorization when GitHub redirects requests for renamed repositories.
+    /// </summary>
+    private async Task<RepositoryContent> GetRepositoryFileAsync(string owner, string repo, string filePath, string branch)
+    {
+        IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
+            () => string.IsNullOrEmpty(branch)
+                ? GetClient(owner, repo).Repository.Content.GetAllContents(owner, repo, filePath)
+                : GetClient(owner, repo).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
+            ex => _logger.LogWarning(ex, "Failed to get file {filePath} from {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
+            ex => ex is ApiException { StatusCode: >= HttpStatusCode.InternalServerError } or HttpRequestException);
+
+        return contents[0];
     }
 
     /// <summary>
@@ -884,27 +888,14 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
     /// <returns>Sha of file or null if the file does not exist.</returns>
     public async Task<string?> CheckIfFileExistsAsync(string repoUri, string filePath, string branch)
     {
-        string commit;
         (string owner, string repo) = ParseRepoUri(repoUri);
-        HttpResponseMessage response;
 
         try
         {
-            JObject content;
-            using (response = await ExecuteRemoteGitCommandAsync(
-                       HttpMethod.Get,
-                       $"https://github.com/{owner}/{repo}",
-                       $"repos/{owner}/{repo}/contents/{filePath}?ref={branch}",
-                       _logger,
-                       logFailure: false))
-            {
-                content = JObject.Parse(await response.Content.ReadAsStringAsync());
-            }
-            commit = content["sha"]!.ToString();
-
-            return commit;
+            RepositoryContent file = await GetRepositoryFileAsync(owner, repo, filePath, branch);
+            return file.Sha;
         }
-        catch (HttpRequestException exc) when (exc.StatusCode == HttpStatusCode.NotFound)
+        catch (NotFoundException)
         {
             return null;
         }
