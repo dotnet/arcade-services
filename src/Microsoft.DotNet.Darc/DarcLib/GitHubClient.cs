@@ -132,7 +132,7 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
         try
         {
             IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
-                () => GetClientAllowingAnonymous(owner, repo).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
+                () => GetClient(owner, repo, allowAnonymous: true).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
                 ex => _logger.LogWarning(ex, "Failed to get file {filePath} from {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
                 IsTransientFileReadFailure);
 
@@ -892,7 +892,7 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
         try
         {
             IReadOnlyList<RepositoryContent> contents = await ExponentialRetry.Default.RetryAsync(
-                () => GetClientAllowingAnonymous(owner, repo).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
+                () => GetClient(owner, repo, allowAnonymous: true).Repository.Content.GetAllContentsByRef(owner, repo, filePath, branch),
                 ex => _logger.LogWarning(ex, "Failed to check file {filePath} in {owner}/{repo}@{branch}, retrying...", filePath, owner, repo, branch),
                 IsTransientFileReadFailure);
 
@@ -1119,48 +1119,61 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
         return _lazyClient;
     }
 
-    public virtual IGitHubClient GetClient(string owner, string repo)
-    {
-        _lazyClient ??= CreateGitHubClient($"https://github.com/{owner}/{repo}");
-        return _lazyClient;
-    }
+    public virtual IGitHubClient GetClient(string owner, string repo) => GetClient(owner, repo, allowAnonymous: false);
 
-    /// <summary>
-    /// Returns the authenticated client, or an anonymous one when no token is available.
+    /// <param name="allowAnonymous">
+    /// Return an anonymous client instead of throwing when no token is available.
     /// Only use for reads that also work anonymously (e.g. public repositories).
-    /// </summary>
-    private IGitHubClient GetClientAllowingAnonymous(string owner, string repo)
+    /// </param>
+    public virtual IGitHubClient GetClient(string owner, string repo, bool allowAnonymous)
     {
-        if (_lazyClient != null || !string.IsNullOrEmpty(_tokenProvider.GetTokenForRepository($"https://github.com/{owner}/{repo}")))
+        if (_lazyClient != null)
         {
-            return GetClient(owner, repo);
+            return _lazyClient;
         }
 
-        _lazyAnonymousClient ??= new Octokit.GitHubClient(CreateConnection());
-        return _lazyAnonymousClient;
+        if (allowAnonymous && _lazyAnonymousClient != null)
+        {
+            return _lazyAnonymousClient;
+        }
+
+        Octokit.GitHubClient client = CreateGitHubClient($"https://github.com/{owner}/{repo}", allowAnonymous);
+        if (client.Credentials.AuthenticationType == AuthenticationType.Anonymous)
+        {
+            _lazyAnonymousClient = client;
+        }
+        else
+        {
+            _lazyClient = client;
+        }
+
+        return client;
     }
 
-    private Octokit.GitHubClient CreateGitHubClient(string repoUri)
+    private Octokit.GitHubClient CreateGitHubClient(string repoUri, bool allowAnonymous = false)
     {
         var token = _tokenProvider.GetTokenForRepository(repoUri);
-        if (string.IsNullOrEmpty(token))
+        if (string.IsNullOrEmpty(token) && !allowAnonymous)
         {
             throw new DarcException(
                 "GitHub personal access token is required for this operation. " +
                 "Please use the --github-pat option or set it using 'darc authenticate'");
         }
 
-        return new Octokit.GitHubClient(CreateConnection())
-        {
-            Credentials = new Credentials(token)
-        };
-    }
+        var connection = _responseCache == null
+            ? new Connection(_product)
+            : new Connection(_product, new GitHubConditionalRequestClient(
+                new HttpClientAdapter(HttpMessageHandlerFactory.CreateDefault),
+                new GitHubResponseCache(_responseCache, _logger)));
 
-    private Connection CreateConnection() => _responseCache == null
-        ? new Connection(_product)
-        : new Connection(_product, new GitHubConditionalRequestClient(
-            new HttpClientAdapter(HttpMessageHandlerFactory.CreateDefault),
-            new GitHubResponseCache(_responseCache, _logger)));
+        var client = new Octokit.GitHubClient(connection);
+        if (!string.IsNullOrEmpty(token))
+        {
+            client.Credentials = new Credentials(token);
+        }
+
+        return client;
+    }
 
     private async Task<TreeResponse> GetRecursiveTreeAsync(string owner, string repo, string treeSha)
     {

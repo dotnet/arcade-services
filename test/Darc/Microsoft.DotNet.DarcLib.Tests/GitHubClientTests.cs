@@ -142,6 +142,7 @@ internal class TestGitHubClient : GitHubClient
     }
 
     public override IGitHubClient GetClient(string owner, string repo) => _client;
+    public override IGitHubClient GetClient(string owner, string repo, bool allowAnonymous) => _client;
     public override IGitHubClient GetClient(string repoUri) => _client;
 
     public TestGitHubClient(string gitExecutable, string accessToken, ILogger logger, string temporaryRepositoryPath, IMemoryCache cache)
