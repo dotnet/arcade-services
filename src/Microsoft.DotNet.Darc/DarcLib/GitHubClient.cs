@@ -1121,10 +1121,6 @@ public class GitHubClient : RemoteRepoBase, IRemoteGitRepo
 
     public virtual IGitHubClient GetClient(string owner, string repo) => GetClient(owner, repo, allowAnonymous: false);
 
-    /// <param name="allowAnonymous">
-    /// Return an anonymous client instead of throwing when no token is available.
-    /// Only use for reads that also work anonymously (e.g. public repositories).
-    /// </param>
     public virtual IGitHubClient GetClient(string owner, string repo, bool allowAnonymous)
     {
         if (_lazyClient != null)
