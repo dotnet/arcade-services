@@ -31,13 +31,13 @@ public class AssetsController : v2018_07_16.Controllers.AssetsController
     /// <param name="updates">A list of AssetId and Location that should be persisted.</param>
     [HttpPost("bulk-add-locations")]
     [SwaggerApiResponse(HttpStatusCode.Created, Description = "AssetLocation successfully added")]
-    [SwaggerApiResponse(HttpStatusCode.BadRequest, Type = typeof(ApiError), Description = InvalidNugetFeedLocationMessage)]
+    [SwaggerApiResponse(HttpStatusCode.BadRequest, Type = typeof(ApiError), Description = AssetLocationValidation.InvalidNugetFeedLocationMessage)]
     public async Task<IActionResult> BulkAddLocations([Required, FromBody] IEnumerable<AssetAndLocation> updates)
     {
         var updatesToApply = updates.ToList();
-        if (updatesToApply.Any(update => !IsAllowedAssetLocation(update.Location, update.LocationType)))
+        if (updatesToApply.Any(update => !AssetLocationValidation.IsAllowed(update.Location, update.LocationType)))
         {
-            return BadRequest(new ApiError(InvalidNugetFeedLocationMessage));
+            return BadRequest(new ApiError(AssetLocationValidation.InvalidNugetFeedLocationMessage));
         }
 
         var errorsToReport = new List<string>();
