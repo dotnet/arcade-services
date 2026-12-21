@@ -196,7 +196,8 @@ public class AssetsController : ControllerBase
             uri.Host.Equals("nuget.org", StringComparison.OrdinalIgnoreCase) ||
             uri.Host.Equals("dnceng.pkgs.visualstudio.com", StringComparison.OrdinalIgnoreCase) ||
             (uri.Host.Equals("pkgs.dev.azure.com", StringComparison.OrdinalIgnoreCase) &&
-                uri.AbsolutePath.StartsWith("/dnceng/", StringComparison.OrdinalIgnoreCase));
+                (uri.AbsolutePath.StartsWith("/dnceng/", StringComparison.OrdinalIgnoreCase) ||
+                    uri.AbsolutePath.StartsWith("/dnceng-feeds/", StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>
