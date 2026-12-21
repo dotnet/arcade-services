@@ -41,7 +41,7 @@ namespace Microsoft.DotNet.ProductConstructionService.Client
         public static IProductConstructionServiceApi GetAnonymous()
         {
             return new ProductConstructionServiceApi(new ProductConstructionServiceApiOptions(
-                new Uri(""),
+                new Uri(ProductConstructionServiceApiOptions.ProductionMaestroUri),
                 credentials: null!));
         }
 
