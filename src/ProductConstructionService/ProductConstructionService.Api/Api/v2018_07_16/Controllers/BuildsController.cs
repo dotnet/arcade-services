@@ -218,9 +218,15 @@ public class BuildsController : ControllerBase
     /// <param name="build">An object containing the data for the new <see cref="Build"/></param>
     [HttpPost]
     [SwaggerApiResponse(HttpStatusCode.Created, Type = typeof(Build), Description = "The created build")]
+    [SwaggerApiResponse(HttpStatusCode.BadRequest, Description = "The build contains unsupported dependencies or an invalid NuGet feed location")]
     [ValidateModelState]
     public virtual async Task<IActionResult> Create([FromBody] BuildData build)
     {
+        if (AssetLocationValidation.HasDisallowedLocation(build.Assets))
+        {
+            return BadRequest(new ApiError(AssetLocationValidation.InvalidNugetFeedLocationMessage));
+        }
+
         Maestro.Data.Models.Build buildModel = build.ToDb();
         buildModel.DateProduced = DateTimeOffset.UtcNow;
         if (build.Dependencies?.Count > 0)
