@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Dependencies>
-  <Source Uri="https://dev.azure.com/dnceng/internal/_git/dotnet-eng-box" Mapping="arcade-services" Sha="eff6c646868a1fcfb6614670952b8cbe1ca5175b" BarId="345444" />
+  <Source Uri="https://dev.azure.com/dnceng/internal/_git/dotnet-eng-box" Mapping="arcade-services" Sha="188ca91e06b2c0fb049597a2819b9b86263032f0" BarId="346649" />
   <ProductDependencies>
     <Dependency Name="Microsoft.DotNet.Internal.Logging" Version="1.1.0-beta.26566.1">
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
@@ -62,21 +62,21 @@
       <Uri>https://github.com/dotnet/dnceng-shared</Uri>
       <Sha>2352870d12527da52a662209736722c1ba25a18e</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Box.Cli.Core" Version="1.0.0-box.26614.1">
+    <Dependency Name="Microsoft.DotNet.Box.Cli.Core" Version="1.0.0-box.26621.2">
       <Uri>https://dev.azure.com/dnceng/internal/_git/dotnet-eng-box</Uri>
-      <Sha>eff6c646868a1fcfb6614670952b8cbe1ca5175b</Sha>
+      <Sha>188ca91e06b2c0fb049597a2819b9b86263032f0</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Box.Common" Version="1.0.0-box.26614.1">
+    <Dependency Name="Microsoft.DotNet.Box.Common" Version="1.0.0-box.26621.2">
       <Uri>https://dev.azure.com/dnceng/internal/_git/dotnet-eng-box</Uri>
-      <Sha>eff6c646868a1fcfb6614670952b8cbe1ca5175b</Sha>
+      <Sha>188ca91e06b2c0fb049597a2819b9b86263032f0</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Box.ServiceDefaults" Version="1.0.0-box.26614.1">
+    <Dependency Name="Microsoft.DotNet.Box.ServiceDefaults" Version="1.0.0-box.26621.2">
       <Uri>https://dev.azure.com/dnceng/internal/_git/dotnet-eng-box</Uri>
-      <Sha>eff6c646868a1fcfb6614670952b8cbe1ca5175b</Sha>
+      <Sha>188ca91e06b2c0fb049597a2819b9b86263032f0</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Box.WorkItems" Version="1.0.0-box.26614.1">
+    <Dependency Name="Microsoft.DotNet.Box.WorkItems" Version="1.0.0-box.26621.2">
       <Uri>https://dev.azure.com/dnceng/internal/_git/dotnet-eng-box</Uri>
-      <Sha>eff6c646868a1fcfb6614670952b8cbe1ca5175b</Sha>
+      <Sha>188ca91e06b2c0fb049597a2819b9b86263032f0</Sha>
     </Dependency>
   </ProductDependencies>
   <ToolsetDependencies>
