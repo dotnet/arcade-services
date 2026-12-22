@@ -45,6 +45,8 @@ internal class MockRedisCache : IRedisCache
 
     public Task<string?> TryGetAsync() => throw new NotImplementedException();
 
+    public Task<long> IncrementAsync() => throw new NotImplementedException();
+
     public IAsyncEnumerable<string> GetKeysAsync(string pattern)
     {
         return AsyncEnumerable.ToAsyncEnumerable(_data.Keys);
