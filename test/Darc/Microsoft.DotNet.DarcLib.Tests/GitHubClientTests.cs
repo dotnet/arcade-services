@@ -142,6 +142,7 @@ internal class TestGitHubClient : GitHubClient
     }
 
     public override IGitHubClient GetClient(string owner, string repo) => _client;
+    public override IGitHubClient GetClient(string owner, string repo, bool allowAnonymous) => _client;
     public override IGitHubClient GetClient(string repoUri) => _client;
 
     public TestGitHubClient(string gitExecutable, string accessToken, ILogger logger, string temporaryRepositoryPath, IMemoryCache cache)
@@ -491,6 +492,24 @@ public class GitHubClientTests
             .ReturnsAsync(fakeReviews);
 
         return await _gitHubClientForTest.GetLatestPullRequestReviewsAsync(pullRequestUrl);
+    }
+
+    [Test]
+    public async Task GetFileContentsAsyncThrowsDependencyFileNotFoundWhenFileIsMissing()
+    {
+        // Arrange
+        var contentsClient = new Mock<IRepositoryContentsClient>();
+        OctoKitRepositoriesClient.SetupGet(x => x.Content).Returns(contentsClient.Object);
+        contentsClient
+            .Setup(x => x.GetAllContentsByRef(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ThrowsAsync(new NotFoundException("Not Found", HttpStatusCode.NotFound));
+
+        // Act
+        Func<Task> act = () => _gitHubClientForTest.GetFileContentsAsync(
+            "eng/Version.Details.xml", "https://github.com/dotnet/arcade", "main");
+
+        // Assert
+        await act.Should().ThrowAsync<DependencyFileNotFoundException>();
     }
 
     #region Functions for creating fake review data
