@@ -145,18 +145,18 @@ internal class ScenarioTests_AzDoFlow : TestLogic
         TestContext.WriteLine("AzDo Dependency Feed Flow, non-batched");
 
         // Feed flow test strings
-        var proxyFeed = "https://some-proxy.azurewebsites.net/container/some-container/sig/somesig/se/2020-02-02/darc-int-maestro-test1-bababababab-1/index.json";
-        var azdoFeed1 = "https://some_org.pkgs.visualstudio.com/_packaging/darc-int-maestro-test1-aaaaaaaaaaaaaa-1/nuget/v3/index.json";
-        var azdoFeed2 = "https://some_org.pkgs.visualstudio.com/_packaging/darc-int-maestro-test1-bbbbbbbbbbbbbb-1/nuget/v3/index.json";
-        var azdoFeed3 = "https://some_org.pkgs.visualstudio.com/_packaging/darc-int-maestro-test1-cccccccccccccc-1/nuget/v3/index.json";
-        var regularFeed = "https://dotnetfeed.blob.core.windows.net/maestro-test1/index.json";
+        var projectScopedFeed = "https://pkgs.dev.azure.com/dnceng/internal/_packaging/darc-int-maestro-test1-bababababab-1/nuget/v3/index.json";
+        var azdoFeed1 = "https://dnceng.pkgs.visualstudio.com/_packaging/darc-int-maestro-test1-aaaaaaaaaaaaaa-1/nuget/v3/index.json";
+        var azdoFeed2 = "https://dnceng.pkgs.visualstudio.com/_packaging/darc-int-maestro-test1-bbbbbbbbbbbbbb-1/nuget/v3/index.json";
+        var azdoFeed3 = "https://dnceng.pkgs.visualstudio.com/_packaging/darc-int-maestro-test1-cccccccccccccc-1/nuget/v3/index.json";
+        var regularFeed = "https://pkgs.dev.azure.com/dnceng/internal/_packaging/maestro-test1/nuget/v3/index.json";
         var buildContainer = "https://dev.azure.com/dnceng/internal/_apis/build/builds/9999999/artifacts";
-        string[] expectedFeeds = [proxyFeed, azdoFeed1, azdoFeed3];
+        string[] expectedFeeds = [projectScopedFeed, azdoFeed1, azdoFeed3];
         string[] notExpectedFeeds = [regularFeed, azdoFeed2, buildContainer];
 
         List<AssetData> feedFlowSourceAssets =
         [
-            GetAssetDataWithLocations(GetUniqueAssetName("Foo"), "1.1.0", proxyFeed, LocationType.NugetFeed),
+            GetAssetDataWithLocations(GetUniqueAssetName("Foo"), "1.1.0", projectScopedFeed, LocationType.NugetFeed),
             GetAssetDataWithLocations(GetUniqueAssetName("Bar"), "2.1.0", azdoFeed1, LocationType.NugetFeed),
             GetAssetDataWithLocations(GetUniqueAssetName("Pizza"), "3.1.0", azdoFeed2, LocationType.NugetFeed, regularFeed, LocationType.NugetFeed),
             GetAssetDataWithLocations(GetUniqueAssetName("Hamburger"), "4.1.0", azdoFeed3, LocationType.NugetFeed, buildContainer, LocationType.Container),
@@ -174,7 +174,7 @@ internal class ScenarioTests_AzDoFlow : TestLogic
                 Commit = TestRepository.CoherencyTestRepo1Commit,
                 Type = DependencyType.Product,
                 Pinned = false,
-                Locations = [proxyFeed],
+                Locations = [projectScopedFeed],
             },
 
             new DependencyDetail
