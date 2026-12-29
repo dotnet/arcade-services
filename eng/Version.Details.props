@@ -9,9 +9,9 @@ This file should be imported by eng/Versions.props
     <MicrosoftDotNetArcadeSdkPackageVersion>11.0.0-beta.26569.1</MicrosoftDotNetArcadeSdkPackageVersion>
     <MicrosoftDotNetSwaggerGeneratorMSBuildPackageVersion>11.0.0-beta.26569.1</MicrosoftDotNetSwaggerGeneratorMSBuildPackageVersion>
     <!-- dotnet-dnceng-shared dependencies -->
-    <MicrosoftAspNetCoreApiPaginationPackageVersion>1.1.0-beta.26566.1</MicrosoftAspNetCoreApiPaginationPackageVersion>
-    <MicrosoftAspNetCoreApiVersioningPackageVersion>1.1.0-beta.26566.1</MicrosoftAspNetCoreApiVersioningPackageVersion>
-    <MicrosoftAspNetCoreApiVersioningSwashbucklePackageVersion>1.1.0-beta.26566.1</MicrosoftAspNetCoreApiVersioningSwashbucklePackageVersion>
+    <MicrosoftAspNetCoreApiPaginationPackageVersion>1.1.0-beta.26618.1</MicrosoftAspNetCoreApiPaginationPackageVersion>
+    <MicrosoftAspNetCoreApiVersioningPackageVersion>1.1.0-beta.26618.1</MicrosoftAspNetCoreApiVersioningPackageVersion>
+    <MicrosoftAspNetCoreApiVersioningSwashbucklePackageVersion>1.1.0-beta.26618.1</MicrosoftAspNetCoreApiVersioningSwashbucklePackageVersion>
     <MicrosoftDncEngConfigurationExtensionsPackageVersion>1.1.0-beta.26566.1</MicrosoftDncEngConfigurationExtensionsPackageVersion>
     <MicrosoftDotNetGitHubAuthenticationPackageVersion>1.1.0-beta.26566.1</MicrosoftDotNetGitHubAuthenticationPackageVersion>
     <MicrosoftDotNetInternalAzureDevOpsAuthenticationPackageVersion>1.1.0-beta.26566.1</MicrosoftDotNetInternalAzureDevOpsAuthenticationPackageVersion>
